@@ -1,6 +1,7 @@
 name: build
 
-# 버전 태그(v*)를 올리면 설치 파일을 만들어 릴리스 초안에 붙인다. Actions 탭에서 직접 실행할 수도 있다.
+# 버전 태그(v*)를 올리면 설치 파일을 만들어 릴리스 초안에 붙인다.
+# Actions 탭에서 직접 실행할 수도 있고, main에서 release를 켜면 package.json의 버전으로 바로 공개 릴리스한다.
 on:
   push:
     tags: ['v*']
@@ -10,6 +11,10 @@ on:
         description: 빌드할 운영체제
         type: choice
         options: [all, windows-latest, macos-latest, macos-15-intel, ubuntu-latest]
+      release:
+        description: 시험을 통과하면 공개 릴리스
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((inputs.os || 'all') == 'all' && '["windows-latest","macos-latest","macos-15-intel","ubuntu-latest"]' || format('["{0}"]', inputs.os)) }}
+        # 애플 실리콘 서버(macos-latest)는 대기가 길어 따로 고를 때만 쓴다. 인텔 서버가 두 종류의 dmg를 모두 만든다.
+        os: ${{ fromJSON((inputs.os || 'all') == 'all' && '["windows-latest","macos-15-intel","ubuntu-latest"]' || format('["{0}"]', inputs.os)) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -72,17 +78,25 @@ jobs:
           retention-days: 3
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (inputs.release && inputs.os == 'all' && github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: files
-          pattern: '*-latest'
+          pattern: '*-{latest,intel}'
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" files/* --draft --generate-notes --repo "$GITHUB_REPOSITORY"
+      - run: |
+          ls files
+          [ "$(ls files | wc -l)" = 5 ]
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            gh release create "$GITHUB_REF_NAME" files/* --draft --generate-notes
+          else
+            gh release create "v$(jq -r .version package.json)" files/* --target "$GITHUB_SHA" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
