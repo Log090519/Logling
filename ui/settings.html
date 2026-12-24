@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Logling</title>
+<link rel="stylesheet" href="settings.css">
+<body>
+<main>
+  <!-- 항목을 늘릴 때는 name을 붙인 radio, checkbox, select를 넣고 main.js의 change와 sendSettings에 같은 이름을 더한다. -->
+  <h2 data-text="sectionView"></h2>
+  <section>
+    <div class="row"><span data-text="usage"></span><div class="choice" role="radiogroup" data-label="usage">
+      <label><input type="radio" name="window" value="fiveHour"><span data-text="fiveHour"></span></label>
+      <label><input type="radio" name="window" value="sevenDay"><span data-text="sevenDay"></span></label>
+    </div></div>
+    <div class="row"><span data-text="size"></span><div class="choice" role="radiogroup" data-label="size">
+      <label><input type="radio" name="scale" value="0.75"><span data-text="small"></span></label>
+      <label><input type="radio" name="scale" value="1"><span data-text="medium"></span></label>
+      <label><input type="radio" name="scale" value="1.5"><span data-text="large"></span></label>
+    </div></div>
+    <label class="row"><span data-text="character"></span><select name="skin"></select></label>
+    <div class="row"><span>언어 / Language</span><div class="choice" role="radiogroup" aria-label="언어 / Language">
+      <label><input type="radio" name="language" value="ko"><span>한국어</span></label>
+      <label><input type="radio" name="language" value="en"><span>English</span></label>
+    </div></div>
+  </section>
+  <h2 data-text="sectionBehavior"></h2>
+  <section>
+    <label class="row"><span data-text="onTop"></span><input type="checkbox" name="onTop"></label>
+    <label class="row" id="login"><span data-text="openAtLogin"></span><input type="checkbox" name="openAtLogin"></label>
+    <label class="row"><span data-text="gpuMenu"></span><input type="checkbox" name="gpu"></label>
+  </section>
+  <h2>Claude Code</h2>
+  <section>
+    <div class="row"><span id="connection"></span><button id="do-link"></button></div>
+  </section>
+  <h2 data-text="info"></h2>
+  <section>
+    <div class="row"><span><b>Logling</b> <span id="version"></span><small id="update" aria-live="polite"></small></span>
+      <span class="buttons"><button id="do-update" hidden></button><button id="do-homepage">GitHub</button></span></div>
+  </section>
+  <p><span data-text="about"></span><br><span data-text="unofficial"></span></p>
+</main>
+<script src="strings.js"></script>
+<script src="common.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

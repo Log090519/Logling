@@ -111,13 +111,44 @@ async function main() {
     await until('메뉴 → 다시 한국어', async () => (await text('status')) === '완료!');
 
     await fakeRelease(app);
-    await page.click('#do-info');
-    await until('정보 → 새 버전 알림', async () => (await text('update')).includes('9.9.9') && (await text('do-update')) === '받으러 가기');
-    await wait(300);
-    await page.screenshot({ path: path.join(shots, 'info.png') });
-    await page.mouse.click(30, 100);
-    await until('빈 곳을 누르면 정보 닫힘', () => page.evaluate(() => document.getElementById('info').hidden));
-    assert.ok((await text('percent')).includes('76%'));
+    const opened = app.waitForEvent('window');
+    await page.click('#do-settings');
+    const panel = await opened;
+    panel.on('pageerror', (e) => errors.push(e));
+    const shown = (selector) => panel.evaluate((q) => document.querySelector(q).textContent, selector);
+    await until('설정 → 새 버전 알림', async () => (await shown('#update')).includes('9.9.9') && (await shown('#do-update')) === '받으러 가기');
+    await wait(500);
+    await panel.screenshot({ path: path.join(shots, 'settings.png') });
+    const size = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.getBounds().width).sort((a, b) => a - b));
+    const before = await size();
+    const zoom = await panel.evaluate(() => devicePixelRatio);
+    await panel.check('[name=scale][value="1.5"]', { force: true });
+    await until('설정 → 위젯만 커짐', async () => (await size()).includes(510));
+    assert.equal(await panel.evaluate(() => devicePixelRatio), zoom);
+    await panel.check('[name=scale][value="1"]', { force: true });
+    await until('설정 → 원래 크기', async () => (await size()).join() === before.join());
+    await panel.check('[name=window][value=fiveHour]', { force: true });
+    await until('설정 → 5시간 사용량', async () => (await text('percent')).includes('42%'));
+    await panel.uncheck('[name=onTop]');
+    await until('설정 → 항상 위에 표시 끄기', () => store('widget.json').onTop === false);
+    await panel.check('[name=onTop]');
+    await panel.check('[name=language][value=en]', { force: true });
+    await until('설정 → 영어로 바뀜', async () => (await text('status')) === 'Done!' && (await shown('#do-update')) === 'Download');
+    await panel.screenshot({ path: path.join(shots, 'settings-english.png') });
+    await panel.check('[name=language][value=ko]', { force: true });
+    await until('설정 → 다시 한국어', async () => (await text('status')) === '완료!');
+    await panel.click('#do-link');
+    await until('설정 → 연결 해제', async () => !read().statusLine && (await shown('#connection')) === '연결되지 않음');
+    await panel.click('#do-link');
+    await until('설정 → 다시 연결', async () => !!read().statusLine && (await shown('#connection')) === '연결됨');
+    await page.click('#do-settings');
+    assert.equal(app.windows().length, 2);
+    const hidden = panel.waitForEvent('close');
+    await panel.keyboard.press('Escape').catch(() => {});
+    await hidden;
+    step('Esc → 설정 창만 닫힘');
+    await page.mouse.click(170, 60);
+    await until('위젯은 그대로 동작', async () => (await text('percent')).includes('76%'));
 
     // 가상 화면(xvfb)에는 창 관리자가 없어 최소화할 수 없다.
     if (process.platform !== 'linux') {

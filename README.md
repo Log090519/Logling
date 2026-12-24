@@ -41,9 +41,9 @@ npm run dist       # 설치 파일 만들기 (dist/)
 
 - **클릭**: 5시간 / 주간 사용량 전환
 - **드래그**: 이동 (위치 저장)
-- **왼쪽 위 ⓘ**: 버전 확인과 업데이트. Windows는 바로 받아서 설치하고, macOS·Ubuntu는 다운로드 페이지를 엽니다.
+- **왼쪽 위 ⓘ**: 설정 창. 표시할 사용량, 크기, 캐릭터, 언어, 항상 위에 표시, 자동 실행(Windows·macOS), 하드웨어 가속, Claude Code 연결을 바꾸고 버전 확인과 업데이트를 합니다. 업데이트는 Windows에서 바로 받아 설치하고, macOS·Ubuntu에서는 다운로드 페이지를 엽니다.
 - **오른쪽 위 _ / X**: 최소화(작업 표시줄에서 다시 열기) / 종료
-- **우클릭**: 크기, 캐릭터, 언어, 항상 위에 표시, 하드웨어 가속, 자동 실행(Windows·macOS), Claude Code 연결/해제, 종료
+- **우클릭**: 크기, 캐릭터, 언어, 항상 위에 표시, 하드웨어 가속, 자동 실행(Windows·macOS), Claude Code 연결/해제, 설정, 종료
 
 ![상태별 모습](docs/states.png)
 
@@ -52,14 +52,14 @@ npm run dist       # 설치 파일 만들기 (dist/)
 
 ### 캐릭터 추가
 
-[`skins/log.svg`](skins/log.svg)와 같은 구조로 SVG를 만들어 `~/.claude-usage-widget/skins/`에 넣으면 우클릭 메뉴의 **캐릭터**에 나타납니다.
+[`skins/log.svg`](skins/log.svg)와 같은 구조로 SVG를 만들어 `~/.claude-usage-widget/skins/`에 넣으면 설정 창과 우클릭 메뉴의 **캐릭터**에 나타납니다.
 
 ## 동작 방식
 
 - **사용량**: 터미널에서는 상태줄(statusline)에 전달되는 `rate_limits`, 데스크톱 앱에서는 [mod](mod/logling-usage/hooks/register.js)가 읽은 같은 값
 - **작업 여부**: Claude Code 훅
 
-상태는 `~/.claude-usage-widget`에만 저장됩니다. 로그인 토큰을 읽거나 네트워크로 전송하지 않으며, 프롬프트 내용도 저장하지 않습니다. 인터넷은 ⓘ를 눌렀을 때 GitHub에서 최신 버전을 확인하고 받는 데만 씁니다.
+상태는 `~/.claude-usage-widget`에만 저장됩니다. 로그인 토큰을 읽거나 네트워크로 전송하지 않으며, 프롬프트 내용도 저장하지 않습니다. 인터넷은 설정 창을 열었을 때 GitHub에서 최신 버전을 확인하고 받는 데만 씁니다.
 
 ## 알아둘 점
 

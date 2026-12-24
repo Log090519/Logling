@@ -34,22 +34,10 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 .corner svg { display: block; width: 14px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
 #tablet:hover .corner { opacity: .75; }
 #tablet .corner:is(:hover, :focus-visible) { opacity: 1; background: #ffffff26; }
-#do-info { left: 6px; }
+#do-settings { left: 6px; }
 #do-minimize { right: 26px; }
 #do-close { right: 6px; }
 #tablet #do-close:hover { background: #d63a35; }
-
-#info { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 12px 16px; text-align: center; background: #161619; }
-#info[hidden] { display: none; }
-#info b { font-size: 17px; font-weight: 700; }
-#info .note { font-size: 11px; line-height: 1.5; }
-#version, #info .note { color: #f5f5f7b8; }
-#info .buttons { display: flex; gap: 6px; }
-#info button { padding: 5px 12px; border-radius: 7px; font-size: 12px; background: #ffffff1f; }
-#info button:hover { background: #ffffff33; }
-#info #do-update { font-weight: 650; background: #3fae5a; }
-#info #do-update:hover { background: #4bbf67; }
-#info [hidden] { display: none; }
 
 /* 1이면 걷는 중, 0이면 제자리(점프). 다리와 몸의 흔들림을 함께 멈춘다. */
 @property --walk { syntax: "<number>"; inherits: true; initial-value: 1; }
