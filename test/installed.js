@@ -35,11 +35,13 @@ async function main() {
   const sys = process.env.SystemRoot;
   Object.assign(env, { HOME: home, USERPROFILE: home });
   env.PATH = win ? [`${sys}\\System32`, sys, `${sys}\\System32\\WindowsPowerShell\\v1.0`].join(';') : '/usr/bin:/bin:/usr/sbin:/sbin';
+  const store = (name) => JSON.parse(fs.readFileSync(path.join(home, '.claude-usage-widget', name), 'utf8'));
   const read = () => JSON.parse(fs.readFileSync(settings, 'utf8'));
   const run = (cmd, args, input = '', extra = {}) =>
     execFileSync(cmd, args, { env: { ...env, ...extra }, input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8', timeout: 30000 }).trim();
 
-  const app = await _electron.launch({ executablePath: exe, args: process.platform === 'linux' ? ['--no-sandbox'] : [], env });
+  const args = process.platform === 'linux' ? ['--no-sandbox'] : [];
+  const app = await _electron.launch({ executablePath: exe, args, env });
   try {
     await app.evaluate(({ dialog }) => {
       global.messages = [];
@@ -63,6 +65,7 @@ async function main() {
     }
     await until(win ? '메뉴로 Claude Code에 연결' : '첫 실행 때 Claude Code에 연결', () => read().statusLine);
     assert.equal(read().model, 'opus');
+    if (!win) assert.match((await app.evaluate(() => global.messages))[0], /하드웨어 가속/);
     assert.ok(fs.existsSync(path.join(home, '.claude-usage-widget/mod/logling-usage/hooks/launcher.js')));
     console.log('  안내 창:', (await app.evaluate(() => global.messages)).join(' / '));
     await until('통나무 표시', () => page.evaluate(() => !!document.querySelector('#character .leg')));
@@ -138,6 +141,21 @@ async function main() {
   } finally {
     await app.close().catch(() => {});
   }
+
+  // 설치 마법사에서 하드웨어 가속을 껐을 때
+  const soft = await _electron.launch({ executablePath: exe, args: [...args, '--gpu='], env });
+  try {
+    const page = await soft.firstWindow();
+    assert.equal(await soft.evaluate(({ app: a }) => a.isHardwareAccelerationEnabled()), false);
+    assert.equal(store('widget.json').gpu, false);
+    await page.waitForSelector('#character .leg', { state: 'attached' });
+    await wait(1500);
+    await page.screenshot({ path: path.join(shots, 'no-gpu.png') });
+    if (process.platform === 'darwin') try { run('screencapture', ['-x', path.join(shots, 'desktop-no-gpu.png')]); } catch {}
+  } finally {
+    await soft.close();
+  }
+  step('하드웨어 가속 끄기');
 
   const setup = execFileSync(exe, ['-p', "require('path').join(process.resourcesPath, 'app/bin/setup.js')"], { env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' }).trim();
   run(exe, [setup, 'uninstall'], '', { ELECTRON_RUN_AS_NODE: '1' });

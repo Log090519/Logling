@@ -34,10 +34,13 @@ function Test-App($name) {
   Shot "$name-app"
   if ($p.HasExited) { throw "앱이 바로 꺼졌습니다: $($p.ExitCode)" }
   Write-Host "✓ ${name}: 앱이 켜진 채로 유지됨"
-  # 처음 켰을 때 뜨는 안내 창에서 Enter(연결)
+  # 처음 켰을 때 뜨는 안내 창에서 Enter(하드웨어 가속 사용), Enter(연결)
   $settings = "$HOME\.claude\settings.json"
   (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null
   Start-Sleep 1
+  [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+  Start-Sleep 3
+  Shot "$name-ask-connect"
   [Windows.Forms.SendKeys]::SendWait('{ENTER}')
   Start-Sleep 5
   Shot "$name-connected"
@@ -100,8 +103,8 @@ Start-Sleep 8
 Shot 'msi-ko-6'
 $widget = Get-Content "$HOME\.claude-usage-widget\widget.json" -Raw -ErrorAction Ignore
 $settings = Get-Content "$HOME\.claude\settings.json" -Raw -ErrorAction Ignore
-$ok = "$widget" -match '"language":\s*"ko"' -and "$settings".Contains('.claude-usage-widget')
-Write-Host "$(if ($ok) { '✓' } else { '✗' }) msi: 마법사에서 고른 언어와 연결이 앱에 적용됨"
+$ok = "$widget" -match '"language":\s*"ko"' -and "$widget" -match '"gpu":\s*true' -and "$settings".Contains('.claude-usage-widget')
+Write-Host "$(if ($ok) { '✓' } else { '✗' }) msi: 마법사에서 고른 언어, 연결, 하드웨어 가속이 앱에 적용됨"
 if (-not $ok) { Write-Host "  widget.json: $widget"; $failed += 'msi 마법사' }
 if (-not $setup.HasExited) { Stop-Process -Id $setup.Id -Force }
 if ($env:CI) { Remove-Item -Force -ErrorAction Ignore "$HOME\.claude\settings.json" }

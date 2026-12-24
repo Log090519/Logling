@@ -18,7 +18,9 @@ Claude Code의 사용량과 작업 여부를 보여주는 비공식 바탕화면
 
 경고는 유료 코드 서명을 하지 않아서 나옵니다.
 
-처음 실행하면 Claude Code에 연결할지 묻습니다. **연결**을 누르면 `~/.claude/settings.json`에 훅과 상태줄, 데스크톱 앱용 mod를 추가합니다. 기존 설정은 `settings.json.widget-backup`에 백업하고, 쓰던 상태줄은 그대로 이어서 표시합니다. 새로 여는 Claude Code 세션부터 적용됩니다.
+처음 실행하면 하드웨어 가속을 쓸지와 Claude Code에 연결할지 묻습니다(`.msi`는 설치 마지막 화면에서). 위젯이 깨지거나 안 보이면 하드웨어 가속을 끄세요.
+
+**연결**을 누르면 `~/.claude/settings.json`에 훅과 상태줄, 데스크톱 앱용 mod를 추가합니다. 기존 설정은 `settings.json.widget-backup`에 백업하고, 쓰던 상태줄은 그대로 이어서 표시합니다. 새로 여는 Claude Code 세션부터 적용됩니다.
 
 ### 제거
 
@@ -41,7 +43,7 @@ npm run dist       # 설치 파일 만들기 (dist/)
 - **드래그**: 이동 (위치 저장)
 - **왼쪽 위 ⓘ**: 버전 확인과 업데이트. Windows는 바로 받아서 설치하고, macOS·Ubuntu는 다운로드 페이지를 엽니다.
 - **오른쪽 위 _ / X**: 최소화(작업 표시줄에서 다시 열기) / 종료
-- **우클릭**: 크기, 캐릭터, 언어, 항상 위에 표시, 자동 실행(Windows·macOS), Claude Code 연결/해제, 종료
+- **우클릭**: 크기, 캐릭터, 언어, 항상 위에 표시, 하드웨어 가속, 자동 실행(Windows·macOS), Claude Code 연결/해제, 종료
 
 ![상태별 모습](docs/states.png)
 

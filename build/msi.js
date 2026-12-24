@@ -95,6 +95,7 @@ const OWN = {
   FinishDescription: ['Click Finish to exit.', '[마침]을 누르면 끝납니다.'],
   Connect: ['Connect to &Claude Code now', '지금 Claude Code에 연결(&C)'],
   ConnectNote: ['Shows your usage and activity in the widget. Adds hooks, a status line and a mod to the Claude Code settings; your current settings are backed up.', '위젯에 사용량과 작업 상태를 표시합니다. Claude Code 설정에 훅, 상태줄, mod를 추가하며 기존 설정은 백업합니다.'],
+  Gpu: ['Use &hardware acceleration (turn off if the widget looks broken)', '하드웨어 가속 사용 - 위젯이 깨져 보이면 끄세요(&H)'],
   Run: ['&Run Logling', 'Logling 실행(&R)'],
 };
 const TITLES = ['Browse', 'Cancel', 'DiskCost', 'FilesInUse', 'InstallDir', 'InstallScope', 'InvalidDir', 'MaintenanceType', 'MaintenanceWelcome',
@@ -140,6 +141,7 @@ function dialogs() {
     ${ALL.map(([id, [en]]) => `<Property Id="T_${id}" Value="${xml(en)}"/>`).join('\n    ')}
     <Property Id="LOGLINGLANG" Value="en"/>
     <Property Id="LOGLINGCONNECT" Value="1"/>
+    <Property Id="LOGLINGGPU" Value="1"/>
     <Property Id="LOGLINGRUN" Value="1"/>
     <SetProperty Id="LOGLINGLANG" Value="ko" Sequence="ui" Before="CostFinalize">UserLanguageID = 1042</SetProperty>
     <UI>
@@ -174,6 +176,11 @@ function dialogs() {
           <Condition Action="enable">LOGLINGRUN = "1"</Condition>
           <Condition Action="disable">NOT (LOGLINGRUN = "1")</Condition>
         </Control>
+        <Control Id="Gpu" Type="CheckBox" X="25" Y="172" Width="320" Height="17" Hidden="yes" Property="LOGLINGGPU" CheckBoxValue="1" Text="[T_Gpu]">
+          <Condition Action="show">NOT Installed</Condition>
+          <Condition Action="enable">LOGLINGRUN = "1"</Condition>
+          <Condition Action="disable">NOT (LOGLINGRUN = "1")</Condition>
+        </Control>
         ${banner}
         <Control Id="Title" Type="Text" X="15" Y="15" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="{\\WixUI_Font_Title}[T_FinishTitle]"/>
         <Control Id="ConnectNote" Type="Text" X="38" Y="120" Width="305" Height="45" Hidden="yes" NoPrefix="yes" Text="[T_ConnectNote]">
@@ -198,7 +205,7 @@ module.exports = async (file) => {
     project = project.replace(from, () => to);
   };
   // 앱이 이 답을 읽는다 (main.js의 installer).
-  replace('ExeCommand=""', 'ExeCommand="--language=[LOGLINGLANG] --connect=[LOGLINGCONNECT]"');
+  replace('ExeCommand=""', 'ExeCommand="--language=[LOGLINGLANG] --connect=[LOGLINGCONNECT] --gpu=[LOGLINGGPU]"');
   replace('A newer version of "[ProductName]" is already installed.', 'A newer version of [ProductName] is already installed. / 더 새로운 버전이 이미 설치되어 있습니다.');
   replace('Windows 7 and above is required', 'Windows 7 or later is required. / Windows 7 이상이 필요합니다.');
   replace('<UIRef Id="WixUI_InstallDir"/>', `<UIRef Id="WixUI_InstallDir"/>${dialogs()}`);
