@@ -45,10 +45,12 @@ jobs:
       # 만든 설치 파일을 실제로 설치하고 켜서 확인한다.
       - run: npm install --no-save playwright-core@1.63.0
       - name: 설치 후 시험 (Windows)
+        timeout-minutes: 10
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./.github/scripts/test-windows.ps1
       - name: 설치 후 시험 (macOS)
+        timeout-minutes: 10
         if: runner.os == 'macOS'
         run: |
           hdiutil attach dist/*-arm64.dmg -mountpoint /tmp/logling -nobrowse -quiet
@@ -56,6 +58,7 @@ jobs:
           codesign --verify --deep --strict /Applications/Logling.app
           node test/installed.js /Applications/Logling.app/Contents/MacOS/Logling screenshots
       - name: 설치 후 시험 (Ubuntu)
+        timeout-minutes: 10
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y ./dist/*.deb
