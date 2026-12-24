@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="widget.css">
+<body data-state="idle">
+<main id="tablet">
+  <svg id="scene" viewBox="0 0 312 92" aria-hidden="true">
+    <defs>
+      <g id="sheet"><path d="M0 0h17l7 7v25H0z" fill="#eef3f8" stroke="#8fa3b8" stroke-width="1.5"/><path d="M5 12h13M5 17h13M5 22h9" stroke="#a9bccd" stroke-width="1.5"/></g>
+    </defs>
+    <!-- 왼쪽: 열린 폴더 -->
+    <g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(2.4 16.8) scale(.8)">
+      <path d="M12 82V26q0-4 4-4h20l6 7h40q4 0 4 4v49z" fill="#c99d55"/>
+      <use href="#sheet" transform="translate(22 22) rotate(-14) scale(1.25)"/>
+      <use href="#sheet" transform="translate(42 12) rotate(6) scale(1.25)"/>
+      <path d="M12 84 24 46h76L86 84z" fill="#e7c27c"/>
+      <path d="M27 50h67" stroke="#f6dca6"/>
+    </g>
+    <!-- 오른쪽 폴더: 뒷면. 던진 문서가 앞면과의 사이로 들어간다 -->
+    <g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(60 16.8) scale(.8)"><path d="M226 84V26q0-4 4-4h20l6 7h40q4 0 4 4v51z" fill="#c99d55"/></g>
+    <g id="thrown"><use href="#sheet" transform="translate(14 -8.400) rotate(90) scale(.7 .9)"/></g>
+    <!-- 캐릭터 -->
+    <g id="runner"><g id="flip">
+      <ellipse id="shadow" cx="0" cy="85" rx="22" ry="2.5" fill="#000" opacity=".45"/>
+      <g id="jump"><g id="body">
+        <g id="cargo"><use href="#sheet" transform="translate(14 35) rotate(90) scale(.7 .9)"/></g>
+        <!-- 몸은 skins/*.svg에서 불러온다 (widget.js의 setSkin) -->
+        <g id="character"></g>
+        <!-- 한도 초과: 아래에서 위로 덮이는 돌 -->
+        <g id="stone">
+          <use href="#sheet" transform="translate(14 35) rotate(90) scale(.7 .9)" style="filter: grayscale(1) brightness(.68)"/>
+          <g id="stone-body"></g>
+          <path d="M3 52l-3 6 4 4-3 6 3 4M-20 66l5-2 2 4" fill="none" stroke="#565a60" stroke-width="1.200"/>
+        </g>
+      </g></g></g>
+      <text id="zzz" x="22" y="48">z<tspan dy="-8">z</tspan></text>
+    </g>
+    <!-- 오른쪽 폴더 앞면: 오류 때 빠진 캐릭터를 가리도록 맨 위에 그린다 -->
+    <g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(60 16.8) scale(.8)"><g id="lid">
+      <path d="M226 84V38h74v46z" fill="#e7c27c"/>
+      <path d="M229 42h68" stroke="#f6dca6"/>
+    </g></g>
+    <!-- 구조용 집게: (0,0)이 캐릭터의 정수리 -->
+    <g id="claw" stroke="#4a525c" stroke-width="1.500" stroke-linejoin="round">
+      <path d="M0-14V-160" stroke="#8e98a4" stroke-width="2.500"/>
+      <path class="finger l" d="M-4-10-24-4V10l5 3V8l-1-8L-4-5z" fill="#aab3be"/>
+      <path class="finger r" d="M4-10 24-4V10l-5 3V8l1-8L4-5z" fill="#aab3be"/>
+      <path d="M-9-15H9v9H-9z" fill="#c3cad3"/>
+    </g>
+    <g transform="translate(271 2)"><g id="bubble"><circle cx="0" cy="16" r="10" fill="#ffd84d"/><path d="M0 10v7M0 21.500v.5" stroke="#161616" stroke-width="3.500" stroke-linecap="round"/></g></g>
+  </svg>
+  <div class="row labels"><span id="project"><b id="name"></b><span id="others"></span></span><span id="status"></span></div>
+  <div id="bar" role="progressbar" data-label="usage" aria-valuemin="0" aria-valuemax="100"></div>
+  <div class="row foot"><span id="time"></span><span><span id="window"></span> <span id="percent"></span></span></div>
+  <section id="info" data-label="info" hidden>
+    <p><b>Logling</b> <span id="version"></span></p>
+    <p class="note"><span data-text="about"></span><br><span data-text="unofficial"></span></p>
+    <p id="update" aria-live="polite"></p>
+    <p class="buttons"><button id="do-update" hidden></button><button id="do-homepage">GitHub</button></p>
+  </section>
+  <button class="corner" id="do-info" data-label="info"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.500v3.500M8 4.800v.4"/></svg></button>
+  <button class="corner" id="do-minimize" data-label="minimize"><svg viewBox="0 0 16 16"><path d="M4 11.500h8"/></svg></button>
+  <button class="corner" id="do-close" data-label="close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+</main>
+<script src="strings.js"></script>
+<script src="widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+# Logling
+
+**최신 버전 바로 받기**: [Windows (exe)](https://github.com/Log090519/Logling/releases/latest/download/logling-win-x64.exe) · [Windows (msi)](https://github.com/Log090519/Logling/releases/latest/download/logling-win-x64.msi) · [macOS Apple Silicon](https://github.com/Log090519/Logling/releases/latest/download/logling-mac-arm64.dmg) · [macOS Intel](https://github.com/Log090519/Logling/releases/latest/download/logling-mac-x64.dmg) · [Ubuntu](https://github.com/Log090519/Logling/releases/latest/download/logling-linux-amd64.deb) · [변경 내용](https://github.com/Log090519/Logling/releases/latest)
+
+Claude Code의 사용량과 작업 여부를 보여주는 비공식 바탕화면 위젯입니다. Claude가 일하는 동안 통나무가 문서를 머리에 얹고 달려가 점프해서 폴더에 넣습니다.
+
+![작업 중](docs/working.gif)
+
+## 설치
+
+위 링크에서 운영체제에 맞는 파일을 받습니다. Node.js는 필요 없습니다.
+
+| 운영체제 | 파일 | 처음 열 때 |
+|---|---|---|
+| Windows | `.exe` (바로 설치) 또는 `.msi` (한국어·영어 설치 마법사) | "Windows의 PC 보호" 창에서 **추가 정보 → 실행** |
+| macOS | `.dmg` (Apple Silicon은 `arm64`, Intel은 `x64`) | 응용 프로그램 폴더로 옮긴 뒤 열고, 막히면 **시스템 설정 → 개인정보 보호 및 보안 → 확인 없이 열기** |
+| Debian·Ubuntu | `.deb` | `sudo apt install ./파일이름.deb` |
+
+경고는 유료 코드 서명을 하지 않아서 나옵니다.
+
+처음 실행하면 Claude Code에 연결할지 묻습니다. **연결**을 누르면 `~/.claude/settings.json`에 훅과 상태줄, 데스크톱 앱용 mod를 추가합니다. 기존 설정은 `settings.json.widget-backup`에 백업하고, 쓰던 상태줄은 그대로 이어서 표시합니다. 새로 여는 Claude Code 세션부터 적용됩니다.
+
+### 제거
+
+위젯을 우클릭해 **Claude Code 연결 해제**를 누른 뒤 앱을 지웁니다.
+
+### 소스에서 실행
+
+[Node.js](https://nodejs.org) 22 이상이 필요합니다.
+
+```sh
+npm install
+npm start          # 실행
+npm test           # 테스트
+npm run dist       # 설치 파일 만들기 (dist/)
+```
+
+## 사용법
+
+- **클릭**: 5시간 / 주간 사용량 전환
+- **드래그**: 이동 (위치 저장)
+- **왼쪽 위 ⓘ**: 버전 확인과 업데이트. Windows는 바로 받아서 설치하고, macOS·Ubuntu는 다운로드 페이지를 엽니다.
+- **오른쪽 위 _ / X**: 최소화(작업 표시줄에서 다시 열기) / 종료
+- **우클릭**: 크기, 캐릭터, 언어, 항상 위에 표시, 자동 실행(Windows·macOS), Claude Code 연결/해제, 종료
+
+![상태별 모습](docs/states.png)
+
+이름은 최상위 폴더(리포지토리) 이름이고, 폴더를 고르지 않은 데스크톱 앱 세션은 "Claude Code"로 표시합니다. 세션이 여러 개면 가장 먼저 시작한 세션의 이름 뒤에 "외 n 세션"을 붙이고, 답변을 기다리는 세션이 있으면 그 이름을 먼저 보여줍니다.
+상태는 확인 필요 → 작업 중 → 백그라운드 작업 중 → 한도 초과·오류 순으로 우선 표시합니다. 답변이 끝났어도 뒤에서 도는 작업이 있으면 통나무가 폴더 안에서 눈만 내밀고 기다립니다.
+
+### 캐릭터 추가
+
+[`skins/log.svg`](skins/log.svg)와 같은 구조로 SVG를 만들어 `~/.claude-usage-widget/skins/`에 넣으면 우클릭 메뉴의 **캐릭터**에 나타납니다.
+
+## 동작 방식
+
+- **사용량**: 터미널에서는 상태줄(statusline)에 전달되는 `rate_limits`, 데스크톱 앱에서는 [mod](mod/logling-usage/hooks/register.js)가 읽은 같은 값
+- **작업 여부**: Claude Code 훅
+
+상태는 `~/.claude-usage-widget`에만 저장됩니다. 로그인 토큰을 읽거나 네트워크로 전송하지 않으며, 프롬프트 내용도 저장하지 않습니다. 인터넷은 ⓘ를 눌렀을 때 GitHub에서 최신 버전을 확인하고 받는 데만 씁니다.
+
+## 알아둘 점
+
+- 사용량은 Pro·Max 등 구독 계정에서만, 이 컴퓨터의 Claude Code(터미널 또는 데스크톱 앱의 Code 탭)가 첫 응답을 받은 뒤 갱신됩니다. 웹이나 채팅에서 쓴 양은 다음에 Claude Code가 응답을 받을 때 반영됩니다.
+- 이 컴퓨터에서 실행되는 Claude Code의 작업만 감지합니다. claude.ai 채팅과 클라우드 세션은 감지하지 못합니다.
+- 권한을 승인해도 그 도구가 끝날 때까지는 "확인 필요"로 보입니다. 승인 시점을 알려주는 훅이 없기 때문입니다.
+- 오류는 다시 요청하거나 다른 세션이 정상적으로 끝날 때까지, 한도 초과는 한도가 초기화될 때까지 표시합니다.
+- 30분 동안 훅이 없는 세션은 종료된 것으로 봅니다. 백그라운드 작업도 30분이 넘으면 더 표시하지 않습니다.
+- 개발 서버처럼 계속 켜 두는 작업도 백그라운드 작업으로 보입니다.
+
+## 라이선스
+
+코드와 직접 그린 그림은 [MIT](LICENSE)입니다. 글꼴과 이름은 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)를 보세요.
+
+비공식·비상업 팬 프로젝트이며, Anthropic과 관련이 없습니다.

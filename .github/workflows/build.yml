@@ -1,0 +1,85 @@
+name: build
+
+# 버전 태그(v*)를 올리면 설치 파일을 만들어 릴리스 초안에 붙인다. Actions 탭에서 직접 실행할 수도 있다.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      os:
+        description: 빌드할 운영체제
+        type: choice
+        options: [all, windows-latest, macos-latest, ubuntu-latest]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((inputs.os || 'all') == 'all' && '["windows-latest","macos-latest","ubuntu-latest"]' || format('["{0}"]', inputs.os)) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.msi
+            dist/*.dmg
+            dist/*.deb
+          if-no-files-found: error
+          retention-days: 3
+
+      # 만든 설치 파일을 실제로 설치하고 켜서 확인한다.
+      - run: npm install --no-save playwright-core@1.63.0
+      - name: 설치 후 시험 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/scripts/test-windows.ps1
+      - name: 설치 후 시험 (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach dist/*-arm64.dmg -mountpoint /tmp/logling -nobrowse -quiet
+          cp -R /tmp/logling/Logling.app /Applications/
+          codesign --verify --deep --strict /Applications/Logling.app
+          node test/installed.js /Applications/Logling.app/Contents/MacOS/Logling screenshots
+      - name: 설치 후 시험 (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          xvfb-run -a -s "-screen 0 1280x800x24" node test/installed.js /opt/Logling/logling screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ runner.os }}
+          path: screenshots
+          if-no-files-found: ignore
+          retention-days: 3
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          pattern: '*-latest'
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" files/* --draft --generate-notes --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

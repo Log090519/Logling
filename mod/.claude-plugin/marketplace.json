@@ -1,0 +1,7 @@
+{
+  "name": "logling",
+  "owner": { "name": "Log090519" },
+  "plugins": [
+    { "name": "logling-usage", "source": "./logling-usage", "description": "Claude Code 사용량을 Logling 위젯에 전달합니다." }
+  ]
+}

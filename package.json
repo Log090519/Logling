@@ -1,0 +1,73 @@
+{
+  "name": "logling",
+  "productName": "Logling",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Log090519",
+  "homepage": "https://github.com/Log090519/Logling",
+  "description": "Claude Code 사용량과 작업 상태를 보여주는 데스크톱 위젯",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "setup": "node bin/setup.js install",
+    "unsetup": "node bin/setup.js uninstall",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.log090519.logling",
+    "asar": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "bin",
+      "lib",
+      "mod",
+      "skins",
+      "ui",
+      "LICENSE",
+      "LICENSE-ASSETS.md"
+    ],
+    "artifactName": "${name}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        "nsis",
+        "msi"
+      ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "category": "Development",
+      "maintainer": "Log090519 <Log090519@users.noreply.github.com>"
+    },
+    "msi": {
+      "oneClick": false,
+      "additionalLightArgs": [
+        "-cultures:en-us",
+        "-loc",
+        "logling.wxl"
+      ]
+    },
+    "msiProjectCreated": "./build/msi.js"
+  }
+}
