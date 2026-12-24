@@ -9,7 +9,7 @@ on:
       os:
         description: 빌드할 운영체제
         type: choice
-        options: [all, windows-latest, macos-latest, ubuntu-latest]
+        options: [all, windows-latest, macos-latest, macos-15-intel, ubuntu-latest]
 
 permissions:
   contents: read
@@ -53,7 +53,7 @@ jobs:
         timeout-minutes: 10
         if: runner.os == 'macOS'
         run: |
-          hdiutil attach dist/*-arm64.dmg -mountpoint /tmp/logling -nobrowse -quiet
+          hdiutil attach dist/*-$(uname -m | sed s/x86_64/x64/).dmg -mountpoint /tmp/logling -nobrowse -quiet
           cp -R /tmp/logling/Logling.app /Applications/
           codesign --verify --deep --strict /Applications/Logling.app
           node test/installed.js /Applications/Logling.app/Contents/MacOS/Logling screenshots
