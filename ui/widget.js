@@ -1,7 +1,4 @@
 'use strict';
-const $ = (id) => document.getElementById(id);
-let T = STRINGS.ko;
-
 // 한도 바는 20칸이고, 5%를 다 쓸 때마다 한 칸이 켜진다.
 const CELLS = 20;
 $('bar').append(...Array.from({ length: CELLS }, () => document.createElement('i')));
@@ -55,17 +52,6 @@ function setState(state) {
   }, ms);
 }
 
-function translate(language) {
-  if (document.documentElement.lang === language) return;
-  document.documentElement.lang = language;
-  T = STRINGS[language];
-  for (const el of document.querySelectorAll('[data-text]')) el.textContent = T[el.dataset.text];
-  for (const el of document.querySelectorAll('[data-label]')) {
-    el.setAttribute('aria-label', T[el.dataset.label]);
-    if (el.matches('button')) el.title = T[el.dataset.label];
-  }
-}
-
 function render(data) {
   translate(data.language);
   setState(data.state);
@@ -93,13 +79,7 @@ function setSkin(svg) {
   }
 }
 
-function toggleInfo() {
-  $('info').hidden = !$('info').hidden;
-  if (!$('info').hidden) widget.send('info');
-}
-
-$('do-info').onclick = toggleInfo;
-for (const name of ['minimize', 'close', 'update', 'homepage']) $(`do-${name}`).onclick = () => widget.send(name);
+for (const name of ['settings', 'minimize', 'close']) $(`do-${name}`).onclick = () => widget.send(name);
 
 let press;
 addEventListener('pointerdown', (e) => {
@@ -114,7 +94,7 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerup', () => {
   if (!press) return;
   widget.send('drag-end');
-  if (!press.moved) $('info').hidden ? widget.send('toggle') : toggleInfo();
+  if (!press.moved) widget.send('toggle');
   press = null;
 });
 addEventListener('pointercancel', () => {
@@ -123,11 +103,5 @@ addEventListener('pointercancel', () => {
 });
 addEventListener('contextmenu', () => widget.send('menu'));
 
-widget.onUpdate(({ version, status, action }) => {
-  text('version', `v${version}`);
-  text('update', status);
-  text('do-update', action || '');
-  $('do-update').hidden = !action;
-});
 widget.onSkin(setSkin);
 widget.onSnapshot(render);

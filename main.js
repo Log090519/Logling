@@ -21,6 +21,7 @@ if (installer.gpu !== undefined) prefs.gpu = !!installer.gpu;
 if (prefs.gpu === false) app.disableHardwareAcceleration();
 
 let win;
+let settings; // 설정 창. 닫혀 있으면 undefined
 let drag;
 
 function savePrefs() {
@@ -78,9 +79,74 @@ function set(change) {
   if ('language' in change) setLanguage(prefs.language);
   if ('skin' in change) sendSkin();
   win.setAlwaysOnTop(prefs.onTop);
+  settings?.setAlwaysOnTop(prefs.onTop);
   win.setBounds(bounds());
   win.webContents.setZoomFactor(prefs.scale);
   send();
+  sendSettings();
+}
+
+// Linux에서는 자동 실행을 지원하지 않는다.
+const hasLogin = process.platform !== 'linux';
+const loginItem = () => ({ path: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] });
+const opensAtLogin = () => app.getLoginItemSettings(loginItem()).openAtLogin;
+function setOpenAtLogin(openAtLogin) {
+  app.setLoginItemSettings({ ...loginItem(), openAtLogin });
+  sendSettings();
+}
+
+function sendSettings() {
+  if (!settings) return;
+  const { status, action } = updateView;
+  settings.webContents.send('settings', {
+    language: language(),
+    skins: skins().map(({ id, name }) => ({ id, name })),
+    values: {
+      window: prefs.window, scale: prefs.scale, skin: prefs.skin, language: language(),
+      onTop: prefs.onTop, gpu: prefs.gpu !== false, openAtLogin: hasLogin ? opensAtLogin() : undefined,
+      connected: claude.isConnected(),
+    },
+    update: { version: app.getVersion(), status: status ? t(...status) : '', action: action && t(action) },
+  });
+}
+
+// 설정 창에서 바꾼 값을 적용한다.
+const change = {
+  window: (value) => set({ window: value }),
+  scale: (value) => set({ scale: Number(value) }),
+  skin: (value) => set({ skin: value }),
+  language: (value) => set({ language: value }),
+  onTop: (value) => set({ onTop: value }),
+  gpu: setGpu,
+  openAtLogin: setOpenAtLogin,
+  connected: (value) => link(value ? 'connect' : 'disconnect'),
+};
+
+function openSettings() {
+  if (settings) {
+    if (settings.isMinimized()) settings.restore();
+    return settings.focus();
+  }
+  const { workArea } = screen.getDisplayMatching(win.getBounds());
+  const width = Math.min(480, workArea.width);
+  const height = Math.min(580, workArea.height - 40); // 제목 표시줄 자리를 남긴다.
+  settings = new BrowserWindow({
+    width, height, useContentSize: true,
+    x: Math.round(workArea.x + (workArea.width - width) / 2), y: Math.round(workArea.y + (workArea.height - height) / 2),
+    minWidth: 400, minHeight: 320, maximizable: false, fullscreenable: false, show: false,
+    alwaysOnTop: prefs.onTop, title: t('settingsTitle'), backgroundColor: '#161619',
+    // 확대 비율은 같은 세션의 file:// 화면끼리 공유되므로, 위젯 크기가 옮지 않게 세션을 나눈다.
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), partition: 'settings' },
+  });
+  if (process.platform !== 'darwin') settings.removeMenu();
+  settings.on('closed', () => { settings = undefined; });
+  settings.on('focus', sendSettings); // 그사이 다른 곳에서 바뀌었을 수 있다.
+  settings.once('ready-to-show', () => settings?.show());
+  settings.webContents.on('did-finish-load', () => {
+    sendSettings();
+    checkUpdate();
+  });
+  settings.loadFile('ui/settings.html');
 }
 
 function showMenu() {
@@ -95,29 +161,31 @@ function showMenu() {
     { label: t('onTop'), type: 'checkbox', checked: prefs.onTop, click: () => set({ onTop: !prefs.onTop }) },
     { label: t('gpuMenu'), type: 'checkbox', checked: prefs.gpu !== false, click: () => setGpu(prefs.gpu === false) },
   ];
-  if (process.platform !== 'linux') {
-    const login = { path: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] };
-    const openAtLogin = app.getLoginItemSettings(login).openAtLogin;
+  if (hasLogin) {
+    const openAtLogin = opensAtLogin();
     items.push({
       label: t('openAtLogin'), type: 'checkbox', checked: openAtLogin,
-      click: () => app.setLoginItemSettings({ ...login, openAtLogin: !openAtLogin }),
+      click: () => setOpenAtLogin(!openAtLogin),
     });
   }
   items.push({ type: 'separator' }, claude.isConnected()
     ? { label: t('disconnectMenu'), click: () => link('disconnect') }
     : { label: t('connectMenu'), click: () => link('connect') });
+  items.push({ label: t('settingsMenu'), click: openSettings });
   items.push({ label: t('quit'), click: () => app.quit() });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
 
 function link(action, message) {
+  const owner = settings || win;
   try {
     claude[action]();
     const done = action === 'connect' ? 'connected' : 'disconnected';
-    dialog.showMessageBox(win, { message: message || t(done), detail: t(`${done}Detail`) });
+    dialog.showMessageBox(owner, { message: message || t(done), detail: t(`${done}Detail`) });
   } catch (e) {
-    dialog.showMessageBox(win, { type: 'error', message: t('linkFailed'), detail: e.message });
+    dialog.showMessageBox(owner, { type: 'error', message: t('linkFailed'), detail: e.message });
   }
+  sendSettings();
 }
 
 // 다시 시작해야 하면 true
@@ -145,7 +213,7 @@ async function firstRun() {
   offerConnect();
 }
 
-// 남의 설정 파일을 바꾸는 일이므로 처음 한 번 물어본다. 나중에 우클릭 메뉴에서도 할 수 있다.
+// 남의 설정 파일을 바꾸는 일이므로 처음 한 번 물어본다. 나중에 설정이나 우클릭 메뉴에서도 할 수 있다.
 async function offerConnect() {
   // 설치 마법사에서 이미 답했으면 다시 묻지 않는다.
   if (installer.connect !== undefined && !prefs.asked) {
@@ -166,21 +234,26 @@ async function offerConnect() {
   if (response === 0) link('connect');
 }
 
-// 정보 창에 버전과 업데이트 상태를 보여준다. action은 버튼 글자이며, 없으면 버튼을 숨긴다.
-const showUpdate = (status, action) => win && !win.isDestroyed() && win.webContents.send('update', { version: app.getVersion(), status, action });
+// 설정 창에 업데이트 상태를 보여준다. status는 [문구 이름, ...값], action은 버튼 문구 이름이며 없으면 버튼을 숨긴다.
+// 언어를 바꾸거나 창을 다시 열어도 이어서 보이도록 문구가 아닌 이름으로 기억한다.
+let updateView = {};
+function showUpdate(status, action) {
+  updateView = { status, action };
+  sendSettings();
+}
 let update;
 let updating = false;
 
-// 정보 창을 열 때만 확인한다. 그 외에는 네트워크를 쓰지 않는다.
+// 설정 창을 열 때만 확인한다. 그 외에는 네트워크를 쓰지 않는다.
 async function checkUpdate() {
   if (updating) return;
-  showUpdate(t('checking'));
+  showUpdate(['checking']);
   try {
     update = await updater.check(net.fetch, app.getVersion(), app.isPackaged && updater.installerName(process.execPath));
-    if (update) showUpdate(t('newVersion', update.version), t(update.asset ? 'update' : 'getIt'));
-    else showUpdate(t('latest'));
+    if (update) showUpdate(['newVersion', update.version], update.asset ? 'update' : 'getIt');
+    else showUpdate(['latest']);
   } catch {
-    showUpdate(t('checkFailed'), t('checkAgain'));
+    showUpdate(['checkFailed'], 'checkAgain');
   }
 }
 
@@ -192,13 +265,13 @@ async function runUpdate() {
   try {
     let shown;
     const file = await updater.download(net.fetch, update.asset, (percent) => {
-      if (percent !== shown) showUpdate(t('downloading', shown = percent));
+      if (percent !== shown) showUpdate(['downloading', shown = percent]);
     });
-    showUpdate(t('installing'));
+    showUpdate(['installing']);
     await updater.install(file);
     app.quit();
   } catch (e) {
-    showUpdate(t('updateFailed', e.message), t('retry'));
+    showUpdate(['updateFailed', e.message], 'retry');
   }
   updating = false;
 }
@@ -238,6 +311,7 @@ if (!app.requestSingleInstanceLock()) {
       webPreferences: { preload: path.join(__dirname, 'preload.js') },
     });
     win.on('page-title-updated', (e) => e.preventDefault());
+    win.on('closed', () => app.quit()); // 설정 창만 남지 않게 한다.
     win.on('restore', () => win.setSkipTaskbar(true));
     win.loadFile('ui/index.html');
     win.webContents.on('did-finish-load', () => {
@@ -249,7 +323,8 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('menu', showMenu);
     ipcMain.on('minimize', minimize);
     ipcMain.on('close', () => app.quit());
-    ipcMain.on('info', checkUpdate);
+    ipcMain.on('settings', openSettings);
+    ipcMain.on('change', (_e, key, value) => Object.hasOwn(change, key) && change[key](value));
     ipcMain.on('update', runUpdate);
     ipcMain.on('homepage', () => shell.openExternal(updater.homepage));
     ipcMain.on('toggle', () => set({ window: prefs.window === 'fiveHour' ? 'sevenDay' : 'fiveHour' }));
