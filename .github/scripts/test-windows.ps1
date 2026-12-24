@@ -4,6 +4,26 @@ $PSNativeCommandUseErrorActionPreference = $false
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 New-Item -ItemType Directory -Force screenshots | Out-Null
 
+# 평소 3분이면 끝난다. 멈추면 서버가 로그도 없이 끊기므로, 그 전에 상황을 남기고 시험하던 프로세스를 끝낸다.
+$stuck = "$PWD\screenshots\stuck.txt"
+$watchdog = Start-ThreadJob -ArgumentList $stuck {
+  param($stuck)
+  Start-Sleep 360
+  $list = Get-CimInstance Win32_Process | Where-Object Name -Match '^(node|Logling|logling-win-x64|msiexec|cmd|Un_.*|Uninstall Logling|pwsh|powershell)\.exe$' |
+    ForEach-Object { "$($_.ProcessId) <- $($_.ParentProcessId) $($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" }
+  $list = "멈춤: $(Get-Date -Format HH:mm:ss)`n$($list -join "`n")"
+  [Console]::WriteLine($list)
+  Set-Content $stuck $list
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  try {
+    $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+    [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+    $bmp.Save("$(Split-Path $stuck)\stuck.png")
+  } catch { [Console]::WriteLine("화면 캡처 실패: $_") }
+  Get-Process node, Logling, logling-win-x64, msiexec -ErrorAction Ignore | Stop-Process -Force -ErrorAction Ignore
+}
+
 function Shot($name) {
   try {
     $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -124,4 +144,5 @@ Get-Process msiexec -ErrorAction Ignore | Where-Object MainWindowTitle | Stop-Pr
 Stop-App
 Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait
 Until 'msi: 제거' 60 { -not (Installed) }
+if (Test-Path $stuck) { $failed += '멈춤(stuck.txt)' }
 if ($failed) { throw "시험 실패: $failed" }

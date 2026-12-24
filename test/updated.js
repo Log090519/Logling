@@ -5,9 +5,10 @@ const path = require('path');
 const { _electron } = require('playwright-core');
 const fakeRelease = require('./fake-release');
 
+let app;
 (async () => {
   const [exe, file, shot] = process.argv.slice(2).map((p) => path.resolve(p));
-  const app = await _electron.launch({ executablePath: exe });
+  app = await _electron.launch({ executablePath: exe });
   const page = await app.firstWindow();
   await page.waitForSelector('#character .leg', { state: 'attached' });
   await fakeRelease(app, file);
@@ -25,4 +26,9 @@ const fakeRelease = require('./fake-release');
   await closed;
   console.log('✓ 업데이트 버튼 → 내려받아 설치 파일을 실행하고 종료');
   process.exit(0);
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  // 앱이 남으면 출력을 물려받은 채라, 부른 쪽이 끝없이 기다린다.
+  app?.process().kill();
+  process.exit(1);
+});
