@@ -12,8 +12,13 @@ const HEIGHT = 188;
 const prefsPath = store.file('widget.json');
 const prefs = { scale: 1, onTop: true, window: 'fiveHour', skin: 'log', ...store.read(prefsPath) };
 
-// msi 설치 마법사가 앱을 켤 때 고른 답을 넘긴다: --language=ko --connect=1 (연결을 끄면 --connect=)
-const installer = Object.fromEntries(process.argv.map((a) => a.match(/^--(language|connect)=(.*)$/)?.slice(1)).filter(Boolean));
+// msi 설치 마법사가 앱을 켤 때 고른 답을 넘긴다: --language=ko --connect=1 --gpu=1 (체크를 끄면 --connect= 처럼 빈 값)
+const INSTALLER_ARG = /^--(language|connect|gpu)=(.*)$/;
+const installer = Object.fromEntries(process.argv.map((a) => a.match(INSTALLER_ARG)?.slice(1)).filter(Boolean));
+
+if (installer.gpu !== undefined) prefs.gpu = !!installer.gpu;
+// 앱이 준비되기 전에만 끌 수 있어서, 바꾸면 다시 시작해야 한다.
+if (prefs.gpu === false) app.disableHardwareAcceleration();
 
 let win;
 let drag;
@@ -88,6 +93,7 @@ function showMenu() {
     { label: t('character'), submenu: skins().map((s) => radio(s.name, 'skin', s.id)) },
     { label: '언어 / Language', submenu: [radio('한국어', 'language', 'ko'), radio('English', 'language', 'en')] },
     { label: t('onTop'), type: 'checkbox', checked: prefs.onTop, click: () => set({ onTop: !prefs.onTop }) },
+    { label: t('gpuMenu'), type: 'checkbox', checked: prefs.gpu !== false, click: () => setGpu(prefs.gpu === false) },
   ];
   if (process.platform !== 'linux') {
     const login = { path: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] };
@@ -112,6 +118,31 @@ function link(action, message) {
   } catch (e) {
     dialog.showMessageBox(win, { type: 'error', message: t('linkFailed'), detail: e.message });
   }
+}
+
+// 다시 시작해야 하면 true
+function setGpu(gpu) {
+  const changed = gpu !== (prefs.gpu !== false);
+  prefs.gpu = gpu;
+  savePrefs();
+  if (changed) {
+    // 설치 마법사의 답이 남아 있으면 방금 바꾼 설정을 덮어쓴다.
+    app.relaunch({ args: process.argv.slice(1).filter((a) => !INSTALLER_ARG.test(a)) });
+    app.quit();
+  }
+  return changed;
+}
+
+// msi 마법사 말고는 물어볼 설치 화면이 없어 처음 켤 때 묻는다. 이미 쓰던 사람에게는 묻지 않는다.
+async function firstRun() {
+  if (prefs.gpu === undefined && !prefs.asked) {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question', buttons: [t('gpuOn'), t('gpuOff')], defaultId: 0, cancelId: 0,
+      message: t('askGpu'), detail: t('askGpuDetail'),
+    });
+    if (setGpu(response === 0)) return;
+  }
+  offerConnect();
 }
 
 // 남의 설정 파일을 바꾸는 일이므로 처음 한 번 물어본다. 나중에 우클릭 메뉴에서도 할 수 있다.
@@ -198,7 +229,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('activate', restore);
   app.whenReady().then(() => {
     prefs.language = installer.language || prefs.language || (app.getLocale().startsWith('ko') ? 'ko' : 'en');
-    if (installer.language) savePrefs();
+    if (Object.keys(installer).length) savePrefs();
     setLanguage(prefs.language);
     win = new BrowserWindow({
       ...bounds(),
@@ -211,7 +242,7 @@ if (!app.requestSingleInstanceLock()) {
     win.loadFile('ui/index.html');
     win.webContents.on('did-finish-load', () => {
       set({ skin: prefs.skin });
-      offerConnect();
+      firstRun();
     });
     setInterval(send, 1000);
 
