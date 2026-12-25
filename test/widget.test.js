@@ -93,9 +93,15 @@ test('여러 세션이면 먼저 시작한 세션의 이름과 나머지 수를 
   hook('PermissionRequest', { session_id: 'c', cwd: '/x/third' }, now + 2);
   hook('Stop', { cwd: '/x/first/src' }, now + 3);
   const { project, others, state } = store.snapshot(now + 3);
-  assert.deepEqual([project, others, state], ['third', 2, 'waiting']);
+  assert.deepEqual([project, others, state], ['third', 1, 'waiting']);
   hook('PostToolUse', { session_id: 'c' }, now + 4);
-  assert.equal(store.snapshot(now + 4).project, 'first');
+  assert.equal(store.snapshot(now + 4).project, 'second');
+  // 끝난 세션은 세지 않고, 모두 끝나면 숫자가 사라진다.
+  hook('Stop', { session_id: 'b' }, now + 5);
+  assert.deepEqual([store.snapshot(now + 5).project, store.snapshot(now + 5).others], ['third', 0]);
+  hook('Stop', { session_id: 'c' }, now + 6);
+  assert.equal(store.snapshot(now + 6).others, 0);
+  assert.deepEqual([store.snapshot(now + 11 * 1000).project, store.snapshot(now + 11 * 1000).others], ['first', 0]);
   for (const session_id of ['a', 'b', 'c']) hook('SessionEnd', { session_id });
   assert.equal(store.snapshot(now + 3).others, 0);
 });
