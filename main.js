@@ -9,6 +9,7 @@ const { t, language, setLanguage } = require('./lib/i18n');
 
 const WIDTH = 340;
 const HEIGHT = 188;
+const TOP = 28; // 창을 옮기는 위쪽 줄의 높이. widget.css의 #top과 맞춘다.
 const prefsPath = store.file('widget.json');
 const prefs = { scale: 1, onTop: true, window: 'fiveHour', skin: 'log', ...store.read(prefsPath) };
 
@@ -23,6 +24,7 @@ if (prefs.gpu === false) app.disableHardwareAcceleration();
 let win;
 let settings; // 설정 창. 닫혀 있으면 undefined
 let drag;
+let passing = false; // 클릭을 뒤에 있는 프로그램으로 넘기는 중
 
 function savePrefs() {
   try {
@@ -103,7 +105,7 @@ function sendSettings() {
     skins: skins().map(({ id, name }) => ({ id, name })),
     values: {
       window: prefs.window, scale: prefs.scale, skin: prefs.skin, language: language(),
-      onTop: prefs.onTop, gpu: prefs.gpu !== false, openAtLogin: hasLogin ? opensAtLogin() : undefined,
+      onTop: prefs.onTop, clickThrough: prefs.clickThrough, gpu: prefs.gpu !== false, openAtLogin: hasLogin ? opensAtLogin() : undefined,
       connected: claude.isConnected(),
     },
     update: { version: app.getVersion(), status: status ? t(...status) : '', action: action && t(action) },
@@ -117,6 +119,7 @@ const change = {
   skin: (value) => set({ skin: value }),
   language: (value) => set({ language: value }),
   onTop: (value) => set({ onTop: value }),
+  clickThrough: (value) => set({ clickThrough: value }),
   gpu: setGpu,
   openAtLogin: setOpenAtLogin,
   connected: (value) => link(value ? 'connect' : 'disconnect'),
@@ -129,7 +132,7 @@ function openSettings() {
   }
   const { workArea } = screen.getDisplayMatching(win.getBounds());
   const width = Math.min(480, workArea.width);
-  const height = Math.min(580, workArea.height - 40); // 제목 표시줄 자리를 남긴다.
+  const height = Math.min(660, workArea.height - 40); // 제목 표시줄 자리를 남긴다.
   settings = new BrowserWindow({
     width, height, useContentSize: true,
     x: Math.round(workArea.x + (workArea.width - width) / 2), y: Math.round(workArea.y + (workArea.height - height) / 2),
@@ -159,6 +162,7 @@ function showMenu() {
     { label: t('character'), submenu: skins().map((s) => radio(s.name, 'skin', s.id)) },
     { label: '언어 / Language', submenu: [radio('한국어', 'language', 'ko'), radio('English', 'language', 'en')] },
     { label: t('onTop'), type: 'checkbox', checked: prefs.onTop, click: () => set({ onTop: !prefs.onTop }) },
+    { label: t('clickThrough'), type: 'checkbox', checked: !!prefs.clickThrough, click: () => set({ clickThrough: !prefs.clickThrough }) },
     { label: t('gpuMenu'), type: 'checkbox', checked: prefs.gpu !== false, click: () => setGpu(prefs.gpu === false) },
   ];
   if (hasLogin) {
@@ -286,6 +290,16 @@ function restore() {
   if (win?.isMinimized()) win.restore();
 }
 
+// 위쪽 줄은 항상 직접 받아야 창을 옮기고 설정을 다시 바꿀 수 있다.
+function passClicks() {
+  if (!prefs.clickThrough && !passing) return;
+  const p = screen.getCursorScreenPoint();
+  const b = win.getBounds();
+  const onTop = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + TOP * prefs.scale;
+  const pass = !!prefs.clickThrough && !drag && !onTop;
+  if (pass !== passing) win.setIgnoreMouseEvents(passing = pass);
+}
+
 function stopDrag() {
   if (!drag) return;
   clearInterval(drag);
@@ -319,6 +333,7 @@ if (!app.requestSingleInstanceLock()) {
       firstRun();
     });
     setInterval(send, 1000);
+    setInterval(passClicks, 50);
 
     ipcMain.on('menu', showMenu);
     ipcMain.on('minimize', minimize);
@@ -328,7 +343,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('update', runUpdate);
     ipcMain.on('homepage', () => shell.openExternal(updater.homepage));
     ipcMain.on('toggle', () => set({ window: prefs.window === 'fiveHour' ? 'sevenDay' : 'fiveHour' }));
-    // 창 전체를 잡고 끌 수 있으면서 클릭도 받기 위해 드래그를 직접 처리한다.
+    // 위쪽 줄에서 우클릭 메뉴와 버튼도 쓰기 위해 드래그를 직접 처리한다.
     ipcMain.on('drag-start', () => {
       stopDrag();
       const start = screen.getCursorScreenPoint();
