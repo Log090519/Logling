@@ -43,7 +43,7 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 @property --walk { syntax: "<number>"; inherits: true; initial-value: 1; }
 
 #runner { transform: translate(112px, 0); }
-#bubble, #zzz, #cargo, #thrown, .dizzy, #stone, #claw { visibility: hidden; }
+#bubble, #zzz, #cargo, #thrown, #thrown-far, #thrown-near, #side, #second, .dizzy, #stone, #claw, #claw-side, #docs, .under, .cloud { visibility: hidden; }
 #zzz { fill: #fff; font-size: 13px; }
 .eyes { transform-box: fill-box; transform-origin: 50% 70%; }
 #cargo { transform-origin: 0 52px; }
@@ -53,16 +53,16 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 #lid { transform-origin: 226px 84px; }
 #shadow { transform-origin: 0 85px; }
 
-[data-state=working] #runner { animation: carry 5s linear infinite, walk 5s step-end infinite; }
-[data-state=working] #flip { animation: turn 5s step-end infinite; }
-[data-state=working] #cargo { animation: hold 5s step-end infinite, balance .6s ease-in-out infinite alternate; }
-[data-state=working] #body { animation: bob .15s ease-in-out infinite alternate; }
-[data-state=working] #jump { animation: jump 5s infinite; }
-[data-state=working] #shadow { animation: shadow 5s infinite; }
-[data-state=working] #thrown { animation: thrown 5s infinite; }
-[data-state=working] #lid { animation: lid 5s ease-in-out infinite; }
-[data-state=working] .leg { animation: step .3s step-end infinite; }
-[data-state=working] .leg.b { animation-delay: -.15s; }
+:is([data-state=working], [data-state=cloud]) #runner { animation: carry 5s linear infinite, walk 5s step-end infinite; }
+:is([data-state=working], [data-state=cloud], [data-state=both]) #flip { animation: turn var(--beat, 5s) step-end infinite; }
+:is([data-state=working], [data-state=cloud], [data-state=both]) #cargo { animation: hold var(--beat, 5s) step-end infinite, balance .6s ease-in-out infinite alternate; }
+:is([data-state=working], [data-state=cloud], [data-state=both]) #body { animation: bob .15s ease-in-out infinite alternate; }
+:is([data-state=working], [data-state=cloud], [data-state=both]) #jump { animation: jump var(--beat, 5s) infinite; }
+:is([data-state=working], [data-state=cloud], [data-state=both]) #shadow { animation: shadow var(--beat, 5s) infinite; }
+:is([data-state=working], [data-state=cloud]) #thrown { animation: thrown 5s infinite; }
+:is([data-state=working], [data-state=both]) #lid { animation: lid var(--beat, 5s) ease-in-out infinite; }
+:is([data-state=working], [data-state=cloud], [data-state=both]) .leg { animation: step .3s step-end infinite; }
+:is([data-state=working], [data-state=cloud], [data-state=both]) .leg.b { animation-delay: -.15s; }
 /* 폴더 앞까지 걸어간 뒤 확인을 기다리며 문서를 머리로 튕기고 논다. 가끔 떨어뜨려 다시 줍는다. */
 [data-state=waiting] :is(#bubble, #cargo) { visibility: visible; }
 [data-state=waiting] #runner { animation: run-up var(--run) linear both, stand 1s var(--run) forwards; }
@@ -101,7 +101,6 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 [data-state=rescue] :is(#cargo, #claw) { visibility: visible; }
 [data-state=rescue] #claw { animation: claw 3.8s ease-in-out both; }
 [data-state=rescue] .finger { transform-origin: 0 -10px; animation: grip 3.8s ease-in-out both; }
-[data-state=rescue] .finger.r { --side: -1; }
 [data-state=rescue] #runner { animation: haul 3.8s ease-in-out both; }
 [data-state=rescue] #body { animation: straighten 3.8s ease-in-out both; }
 [data-state=rescue] #jump { animation: hoist 3.8s ease-in-out both; }
@@ -128,6 +127,83 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 [data-state=climb] #lid { animation: climb-lid 2.6s ease-in-out both; }
 [data-state=climb] .leg { animation: step .3s step-end infinite; }
 [data-state=climb] .leg.b { animation-delay: -.15s; }
+
+/* 클라우드가 작업 중이면 왼쪽 폴더가 문서 3개로 바뀐다. 하나 나를 때마다 하나씩 빠지고, 다 떨어지면 크레인이 새로 준다.
+   cloud: 클라우드만. 오른쪽 폴더 자리의 구름에 나른다.
+     swap: 폴더를 창 밖으로 밀어내고 구름을 끌어온다. unswap: 원래대로 되돌린다.
+   both: 이 컴퓨터도 함께. 두 장짜리 묶음을 이고 가서 한 장은 폴더에, 한 장은 그 옆의 구름에 넣는다.
+     join: 크레인이 구름을 놓는다. part: 구름이 떠난다.
+   refill, refill-both: 크레인이 문서를 준다(2.6초). 순서와 길이는 widget.js가 정한다. */
+.doc { transform: translate(var(--x), 53.6px) rotate(var(--tilt)) scale(.95); }
+.doc:nth-child(1) { --x: 21px; --tilt: -7deg; }
+.doc:nth-child(2) { --x: 39px; --tilt: 3deg; }
+.doc:nth-child(3) { --x: 57px; --tilt: 9deg; }
+.doc.gone { visibility: hidden; }
+.puff { transform-origin: 269px 85px; stroke-width: 1.5; }
+/* 바닥선과 테두리 굵기를 폴더에 맞춘다. */
+.small { transform: translate(-47px, .5px) scale(.72); transform-origin: 269px 85px; }
+.small .puff { stroke-width: 2.1; }
+.finger { transform-origin: 0 -10px; }
+.finger.r { --side: -1; }
+:is([data-state=swap], [data-state=cloud], [data-state=refill], [data-state=unswap]) :is(#docs, .cloud) { visibility: visible; }
+:is([data-state=join], [data-state=both], [data-state=refill-both], [data-state=part]) :is(#docs, #side, .doc:not(.gone) .under) { visibility: visible; }
+:is([data-state=cloud], [data-state=both], [data-state^=refill]) #tray { visibility: hidden; }
+:is([data-state=cloud], [data-state=refill]) .target { visibility: hidden; }
+:is([data-state=cloud], [data-state=refill]) .cloud { animation: float 2.4s ease-in-out infinite alternate; }
+:is([data-state=swap], [data-state=unswap], [data-state=join], [data-state=part], [data-state^=refill]) #claw { visibility: visible; }
+
+[data-state=swap] #runner { animation: run-up var(--run) linear both, swap-run 5.8s linear var(--run) forwards; }
+[data-state=swap] #flip { animation: swap-turn 5.8s step-end var(--run) both; }
+[data-state=swap] #body { animation: lean 5.8s ease-in-out var(--run) both; }
+[data-state=swap] .target { animation: push-out 5.8s linear var(--run) both; }
+[data-state=swap] .cloud { animation: pull-in 5.8s linear var(--run) both; }
+[data-state=unswap] #runner { transform: translate(var(--target), 0); }
+[data-state=unswap] .cloud { animation: float-away 2s ease-in both; }
+[data-state=unswap] .target { animation: slide-back 2s both; }
+
+:is([data-state=join], [data-state=part]) #runner { animation: run-up var(--run) linear both, stand 1s var(--run) forwards; }
+:is([data-state=join], [data-state=part]) #flip { animation: face var(--run) step-end; }
+[data-state=join] #claw-side { visibility: visible; --at: 222px; animation: refill-claw 2.2s ease-in-out both; }
+[data-state=join] #claw-side .finger { animation: refill-grip 2.2s ease-in-out both; }
+[data-state=join] #side { animation: cloud-down 2.2s ease-in-out both; }
+[data-state=part] #side { animation: cloud-up 1.2s ease-in both; }
+:is([data-state=swap], [data-state=join], [data-state=part]) .leg { animation: step .3s step-end infinite; }
+:is([data-state=swap], [data-state=join], [data-state=part]) .leg.b { animation-delay: -.15s; }
+
+/* 크레인이 왼쪽 폴더를 들어내고 문서를 놓는다. 되돌릴 때는 문서 자리에 폴더를 놓는다. */
+[data-state=swap] { --lift: 5.8s; --wait: var(--run); }
+[data-state=join] { --lift: 5.2s; --wait: 0s; }
+:is([data-state=swap], [data-state=join]) #claw { animation: swap-claw var(--lift) ease-in-out var(--wait) both; }
+:is([data-state=swap], [data-state=join]) #claw .finger { animation: swap-grip var(--lift) ease-in-out var(--wait) both; }
+:is([data-state=swap], [data-state=join]) #tray { animation: tray-up var(--lift) ease-in-out var(--wait) both; }
+:is([data-state=swap], [data-state=join]) #docs { animation: docs-down var(--lift) ease-in-out var(--wait) both; }
+:is([data-state=unswap], [data-state=part]) #claw { animation: tray-claw 2s ease-in-out both; }
+:is([data-state=unswap], [data-state=part]) #claw .finger { animation: refill-grip 2s ease-in-out both; }
+:is([data-state=unswap], [data-state=part]) #tray { animation: refill-docs 2s ease-in-out both; }
+:is([data-state=unswap], [data-state=part]) #docs { animation: docs-gone 2s step-end both; }
+/* 클라우드만 ↔ 함께로 바뀔 때는 문서가 이미 있으므로 왼쪽을 그대로 둔다. */
+body[data-keep] :is(#tray, #claw) { visibility: hidden; animation: none; }
+body[data-keep] #docs { animation: none; }
+
+/* 다음에 나를 문서는 장면이 끝나기 직전에 머리 위로 뛰어오른다. */
+[data-state=cloud] { --scene: 5s; }
+[data-state=both] { --scene: 4s; --beat: 4s; }
+[data-state^=refill] { --scene: 2.6s; }
+:is([data-state=swap], [data-state=cloud], [data-state=join], [data-state=both], [data-state^=refill]) .doc.next { animation: pick .35s linear calc(var(--scene) - .35s) both; }
+
+[data-state=cloud] .puff { animation: puff 5s infinite; }
+[data-state=both] .puff { animation: puff var(--beat) infinite; }
+[data-state=both] #second { animation: hold var(--beat) step-end infinite; }
+[data-state=both] #runner { animation: carry-near var(--beat) linear infinite, walk var(--beat) step-end infinite; }
+[data-state=both] #thrown-near { animation: thrown-near var(--beat) infinite; }
+[data-state=both] #thrown-far { animation: thrown-far var(--beat) infinite; }
+
+[data-state^=refill] #runner { animation: stand 1s both; }
+[data-state^=refill] #flip { transform: scaleX(-1); }
+[data-state^=refill] .eyes { animation: look-up 2.6s ease-in-out both; }
+[data-state^=refill] #claw { animation: refill-claw 2.6s ease-in-out both; }
+[data-state^=refill] #claw .finger { animation: refill-grip 2.6s ease-in-out both; }
+[data-state^=refill] #docs { animation: refill-docs 2.6s ease-in-out both; }
 
 /* 왼쪽 폴더 옆으로 돌아온 뒤 존다. */
 [data-state=idle] #runner { animation: run-up var(--run) linear both, stand 1s var(--run) forwards; }
@@ -333,6 +409,75 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 }
 @keyframes climb-land { 0%, 20% { opacity: 0; } 30%, 100% { opacity: .45; } }
 @keyframes climb-lid { 0%, 22% { transform: skewX(-10deg) scaleY(.8); } 32%, 100% { transform: none; } }
+/* 폴더는 캐릭터 팔에, 구름은 손에 붙어 같은 속도로 움직인다. */
+@keyframes swap-run {
+  0% { transform: translate(212px, 0); }
+  34% { --walk: 1; transform: translate(307px, 0); }
+  34.01%, 38% { --walk: 0; transform: translate(307px, 0); }
+  38.01% { --walk: 1; transform: translate(307px, 0); }
+  69% { --walk: 1; transform: translate(214px, 0); }
+  100% { --walk: 1; transform: translate(112px, 0); }
+}
+@keyframes push-out { 0% { transform: none; } 34%, 100% { transform: translateX(95px); } }
+@keyframes pull-in { 0%, 38% { transform: translateX(93px); } 69%, 100% { transform: none; } }
+@keyframes swap-turn { 0% { transform: none; } 36% { transform: scaleX(-1); } }
+@keyframes lean { 0% { transform: none; } 4%, 32% { transform: rotate(9deg); } 36%, 38% { transform: none; } 42%, 66% { transform: rotate(7deg); } 70%, 100% { transform: none; } }
+@keyframes swap-claw {
+  0% { transform: translate(47px, -60px); }
+  12%, 17% { transform: translate(47px, 34px); }
+  31% { transform: translate(47px, -60px); }
+  31.01%, 40% { transform: translate(52px, -60px); }
+  56%, 62% { transform: translate(52px, 52px); }
+  76%, 100% { transform: translate(52px, -60px); }
+}
+@keyframes swap-grip {
+  0%, 12% { transform: rotate(calc(var(--side, 1) * 22deg)); }
+  17%, 56% { transform: none; }
+  62%, 100% { transform: rotate(calc(var(--side, 1) * 22deg)); }
+}
+@keyframes tray-up { 0%, 17% { transform: none; } 31%, 100% { transform: translateY(-94px); } }
+@keyframes docs-down { 0%, 40% { transform: translateY(-112px); } 56%, 100% { transform: none; } }
+/* 문서가 머리 위 #cargo 자리로 뛰어오른다. */
+@keyframes pick {
+  50% { transform: translate(92px, 16px) rotate(35deg) scale(.85, .92); }
+  99.9% { visibility: visible; transform: translate(126px, 35px) rotate(90deg) scale(.7, .9); }
+  100% { visibility: hidden; transform: translate(126px, 35px) rotate(90deg) scale(.7, .9); }
+}
+@keyframes puff { 0%, 53% { transform: none; } 57% { transform: scale(1.07, .84); } 62% { transform: scale(.97, 1.07); } 67%, 100% { transform: none; } }
+@keyframes float { to { transform: translateY(-2px); } }
+@keyframes refill-claw {
+  0% { transform: translate(var(--at, 52px), -60px); }
+  38%, 50% { transform: translate(var(--at, 52px), 52px); }
+  80%, 100% { transform: translate(var(--at, 52px), -60px); }
+}
+@keyframes refill-grip { 0%, 38% { transform: none; } 50%, 100% { transform: rotate(calc(var(--side, 1) * 22deg)); } }
+@keyframes refill-docs { 0% { transform: translateY(-112px); } 38%, 100% { transform: none; } }
+@keyframes look-up { 0%, 10% { transform: none; } 20% { transform: translateY(-3px); } 38%, 85% { transform: translateY(1px); } 100% { transform: translateY(-3px); } }
+@keyframes tray-claw {
+  0% { transform: translate(47px, -78px); }
+  38%, 50% { transform: translate(47px, 34px); }
+  80%, 100% { transform: translate(47px, -60px); }
+}
+@keyframes docs-gone { 0% { visibility: visible; } 38%, 100% { visibility: hidden; } }
+@keyframes carry-near { 0%, 100% { transform: translate(112px, 0); } 36%, 60% { transform: translate(165px, 0); } }
+@keyframes thrown-near {
+  0%, 45.99% { visibility: hidden; transform: translate(165px, 16px); }
+  46% { visibility: visible; transform: translate(165px, 16px); animation-timing-function: cubic-bezier(.3, .5, .6, 1); }
+  49% { transform: translate(200px, 14px) rotate(40deg); animation-timing-function: cubic-bezier(.5, 0, .8, .6); }
+  55% { visibility: visible; transform: translate(222px, 66px) rotate(90deg) scale(.8); }
+  55.01%, 100% { visibility: hidden; transform: translate(222px, 66px) rotate(90deg) scale(.8); }
+}
+@keyframes thrown-far {
+  0%, 45.99% { visibility: hidden; transform: translate(168px, 9px); }
+  46% { visibility: visible; transform: translate(168px, 9px); animation-timing-function: cubic-bezier(.3, .5, .6, 1); }
+  51% { transform: translate(232px, 2px) rotate(60deg); animation-timing-function: cubic-bezier(.5, 0, .8, .6); }
+  57% { visibility: visible; transform: translate(271px, 67px) rotate(90deg); }
+  57.01%, 100% { visibility: hidden; transform: translate(271px, 67px) rotate(90deg); }
+}
+@keyframes cloud-down { 0% { transform: translateY(-112px); } 38%, 100% { transform: none; } }
+@keyframes cloud-up { to { transform: translateY(-115px); } }
+@keyframes float-away { 55%, 100% { transform: translateY(-115px); } }
+@keyframes slide-back { 0%, 35% { transform: translateX(95px); animation-timing-function: ease-out; } 85% { transform: translateX(-3px); } 100% { transform: none; } }
 @keyframes bob { to { transform: translateY(calc(var(--walk) * -2px)); } }
 @keyframes hop { to { transform: translateY(-5px); } }
 @keyframes step { 0% { transform: translateY(calc(var(--walk) * -4px)); } 50% { transform: none; } }

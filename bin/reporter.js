@@ -26,7 +26,10 @@ try {
   input = JSON.parse(raw);
   // CLAUDE_PROJECT_DIR는 도중에 하위 폴더로 옮겨도 바뀌지 않는다.
   if (process.argv[2] === 'hook') store.recordHook({ ...input, project_dir: process.env.CLAUDE_PROJECT_DIR });
-  else store.recordUsage(input);
+  else {
+    store.recordUsage(input);
+    store.recordCloud(input);
+  }
 } catch {}
 
 if (process.argv[2] === 'statusline') {

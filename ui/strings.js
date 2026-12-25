@@ -2,7 +2,7 @@
 // 앱에 나오는 모든 문구. 화면(widget.js)과 메인 프로세스(lib/i18n.js)가 함께 쓴다.
 const STRINGS = {
   ko: {
-    state: { idle: '대기 중', working: '작업 중', background: '백그라운드 작업 중', waiting: '확인 필요!', done: '완료!', error: '오류', limit: '한도 초과' },
+    state: { idle: '대기 중', working: '작업 중', background: '백그라운드 작업 중', cloud: '클라우드 작업 중', both: '클라우드, 로컬 작업 중', waiting: '확인 필요!', done: '완료!', error: '오류', limit: '한도 초과' },
     units: ['일', '시간', '분', '초'],
     others: (n) => `외 ${n} 세션`,
     fiveHour: '5시간',
@@ -70,7 +70,7 @@ const STRINGS = {
     badFile: '받은 파일이 원본과 다릅니다',
   },
   en: {
-    state: { idle: 'Idle', working: 'Working', background: 'In background', waiting: 'Needs you!', done: 'Done!', error: 'Error', limit: 'Limit reached' },
+    state: { idle: 'Idle', working: 'Working', background: 'In background', cloud: 'In the cloud', both: 'Cloud + local', waiting: 'Needs you!', done: 'Done!', error: 'Error', limit: 'Limit reached' },
     units: ['d', 'h', 'm', 's'],
     others: (n) => `+${n} more`,
     fiveHour: '5-hour',

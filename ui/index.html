@@ -8,23 +8,34 @@
   <svg id="scene" viewBox="0 0 312 92" aria-hidden="true">
     <defs>
       <g id="sheet"><path d="M0 0h17l7 7v25H0z" fill="#eef3f8" stroke="#8fa3b8" stroke-width="1.5"/><path d="M5 12h13M5 17h13M5 22h9" stroke="#a9bccd" stroke-width="1.5"/></g>
+      <g id="cloud-back" stroke="#8fa3b8"><path d="M245 71q-3-20 12-23 5-11 18-8 14 2 16 16 9 4 6 15z" fill="#b9cbdd"/></g>
+      <g id="cloud-front" stroke="#8fa3b8"><path d="M250 83q-13 0-13-12 0-11 12-12 3-10 14-9 6-6 14-2 6 3 7 9 17-1 17 13 0 13-14 13z" fill="#eef3f8"/></g>
     </defs>
+    <!-- 클라우드 작업 중: 왼쪽 폴더 대신 크레인이 놓아 주는 문서 3개. 오른쪽부터 하나씩 가져간다. .under는 함께 작업 중일 때의 두 번째 장 -->
+    <g id="docs">
+      <g class="doc"><use class="under" href="#sheet" x="-5" y="-3"/><use href="#sheet"/></g>
+      <g class="doc"><use class="under" href="#sheet" x="-5" y="-3"/><use href="#sheet"/></g>
+      <g class="doc"><use class="under" href="#sheet" x="-5" y="-3"/><use href="#sheet"/></g>
+    </g>
     <!-- 왼쪽: 열린 폴더 -->
-    <g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(2.4 16.8) scale(.8)">
+    <g id="tray"><g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(2.4 16.8) scale(.8)">
       <path d="M12 82V26q0-4 4-4h20l6 7h40q4 0 4 4v49z" fill="#c99d55"/>
       <use href="#sheet" transform="translate(22 22) rotate(-14) scale(1.25)"/>
       <use href="#sheet" transform="translate(42 12) rotate(6) scale(1.25)"/>
       <path d="M12 84 24 46h76L86 84z" fill="#e7c27c"/>
       <path d="M27 50h67" stroke="#f6dca6"/>
-    </g>
+    </g></g>
     <!-- 오른쪽 폴더: 뒷면. 던진 문서가 앞면과의 사이로 들어간다 -->
-    <g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(60 16.8) scale(.8)"><path d="M226 84V26q0-4 4-4h20l6 7h40q4 0 4 4v51z" fill="#c99d55"/></g>
+    <g class="target"><g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(60 16.8) scale(.8)"><path d="M226 84V26q0-4 4-4h20l6 7h40q4 0 4 4v51z" fill="#c99d55"/></g></g>
+    <!-- 클라우드 작업 중: 오른쪽 폴더 대신 끌고 오는 구름의 뒷면 -->
+    <g class="cloud"><ellipse cx="269" cy="85" rx="24" ry="2.5" fill="#000" opacity=".45"/><g class="puff"><use href="#cloud-back"/></g></g>
+    <g id="thrown-far"><use href="#sheet" transform="translate(14 -8.400) rotate(90) scale(.7 .9)"/></g>
     <g id="thrown"><use href="#sheet" transform="translate(14 -8.400) rotate(90) scale(.7 .9)"/></g>
     <!-- 캐릭터 -->
     <g id="runner"><g id="flip">
       <ellipse id="shadow" cx="0" cy="85" rx="22" ry="2.5" fill="#000" opacity=".45"/>
       <g id="jump"><g id="body">
-        <g id="cargo"><use href="#sheet" transform="translate(14 35) rotate(90) scale(.7 .9)"/></g>
+        <g id="cargo"><use id="second" href="#sheet" transform="translate(17 28) rotate(94) scale(.7 .9)"/><use href="#sheet" transform="translate(14 35) rotate(90) scale(.7 .9)"/></g>
         <!-- 몸은 skins/*.svg에서 불러온다 (widget.js의 setSkin) -->
         <g id="character"></g>
         <!-- 한도 초과: 아래에서 위로 덮이는 돌 -->
@@ -37,12 +48,26 @@
       <text id="zzz" x="22" y="48">z<tspan dy="-8">z</tspan></text>
     </g>
     <!-- 오른쪽 폴더 앞면: 오류 때 빠진 캐릭터를 가리도록 맨 위에 그린다 -->
-    <g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(60 16.8) scale(.8)"><g id="lid">
+    <g class="target"><g stroke="#8a6a35" stroke-width="2" stroke-linejoin="round" transform="translate(60 16.8) scale(.8)"><g id="lid">
       <path d="M226 84V38h74v46z" fill="#e7c27c"/>
       <path d="M229 42h68" stroke="#f6dca6"/>
-    </g></g>
+    </g></g></g>
+    <g class="cloud"><g class="puff"><use href="#cloud-front"/></g></g>
+    <!-- 함께 작업 중: 오른쪽 폴더 앞에 겹쳐 놓는 작은 구름. 문서가 앞뒤 사이로 들어간다 -->
+    <g id="side">
+      <g class="small"><g class="puff"><use href="#cloud-back"/></g></g>
+      <g id="thrown-near"><use href="#sheet" transform="translate(14 -8.400) rotate(90) scale(.7 .9)"/></g>
+      <g class="small"><g class="puff"><use href="#cloud-front"/></g></g>
+    </g>
     <!-- 구조용 집게: (0,0)이 캐릭터의 정수리 -->
     <g id="claw" stroke="#4a525c" stroke-width="1.500" stroke-linejoin="round">
+      <path d="M0-14V-160" stroke="#8e98a4" stroke-width="2.500"/>
+      <path class="finger l" d="M-4-10-24-4V10l5 3V8l-1-8L-4-5z" fill="#aab3be"/>
+      <path class="finger r" d="M4-10 24-4V10l-5 3V8l1-8L4-5z" fill="#aab3be"/>
+      <path d="M-9-15H9v9H-9z" fill="#c3cad3"/>
+    </g>
+    <!-- 함께 작업 중: 작은 구름을 놓는 두 번째 집게 -->
+    <g id="claw-side" stroke="#4a525c" stroke-width="1.500" stroke-linejoin="round">
       <path d="M0-14V-160" stroke="#8e98a4" stroke-width="2.500"/>
       <path class="finger l" d="M-4-10-24-4V10l5 3V8l-1-8L-4-5z" fill="#aab3be"/>
       <path class="finger r" d="M4-10 24-4V10l-5 3V8l1-8L4-5z" fill="#aab3be"/>
