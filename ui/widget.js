@@ -17,11 +17,11 @@ function text(id, value) {
 
 // 캐릭터는 있던 자리에서 평소 걸음 속도로 걸어간 뒤 각 상태의 동작을 시작한다.
 const WALK_SPEED = 52; // carry 애니메이션과 같은 속도(px/초)
-const WALK_TO = { waiting: 205, error: 192, background: 192, limit: 161, idle: 112 };
+const WALK_TO = { waiting: 205, error: 192, background: 192, limit: 161, idle: 112, swap: 212, unswap: 0, join: 112, part: 112 };
 function prepareWalk(state) {
   const from = new DOMMatrix(getComputedStyle($('runner')).transform).m41;
-  // 확인 필요, 오류, 백그라운드는 이미 폴더에 더 가까우면 되돌아가지 않는다.
-  const target = ['waiting', 'error', 'background'].includes(state) ? Math.max(from, WALK_TO[state]) : WALK_TO[state];
+  // 확인 필요, 오류, 백그라운드는 이미 폴더에 더 가까우면 되돌아가지 않는다. unswap은 있던 자리에 선다.
+  const target = ['waiting', 'error', 'background', 'unswap'].includes(state) ? Math.max(from, WALK_TO[state]) : WALK_TO[state];
   const style = document.body.style;
   style.setProperty('--from', `${from}px`);
   style.setProperty('--target', `${target}px`);
@@ -30,27 +30,82 @@ function prepareWalk(state) {
 }
 
 function show(state) {
-  if (WALK_TO[state]) prepareWalk(state);
+  if (state in WALK_TO) prepareWalk(state);
+  // 앞 장면과 같은 이름의 애니메이션은 이어서 재생되어 이미 끝난 것으로 치므로, 비웠다가 처음부터 시작한다.
+  document.body.dataset.state = '';
+  document.body.getBoundingClientRect();
   document.body.dataset.state = state;
 }
 
-// 오류, 한도, 백그라운드에서 벗어날 때는 먼저 빠져나오는 장면을 보여준다. [장면, 길이(ms)]
-const LEAVE = { error: ['rescue', 3800], limit: ['thaw', 800], background: ['climb', 2600] };
+// 들어가거나 벗어날 때 먼저 보여주는 장면. [장면, 길이(ms)]
+const ENTER = { cloud: ['swap', 5800], both: ['join', 4400] };
+const LEAVE = { error: ['rescue', 3800], limit: ['thaw', 800], background: ['climb', 2600], cloud: ['unswap', 2000], both: ['part', 2000] };
+let current = document.body.dataset.state;
 let wanted;
-let leaving = false;
-function setState(state) {
-  wanted = state;
-  const current = document.body.dataset.state;
-  if (leaving || state === current) return;
-  if (!LEAVE[current]) return show(state);
-  const [scene, ms] = LEAVE[current];
-  leaving = true;
+let busy = false; // 전환 장면은 끝까지 보여준다.
+
+function play([scene, ms], next) {
+  busy = true;
   show(scene);
+  const run = parseFloat(document.body.style.getPropertyValue('--run')) * 1000;
+  // swap은 폴더 앞까지 걸어간 뒤에 시작하고, join과 part는 걷는 동안 함께 한다.
+  if (scene === 'swap') ms += run;
+  if (['join', 'part'].includes(scene)) ms = Math.max(ms, run);
+  document.body.style.setProperty('--scene', `${ms / 1000}s`);
   setTimeout(() => {
-    leaving = false;
-    show(wanted);
+    busy = false;
+    next();
+    setState(wanted);
   }, ms);
 }
+
+function setState(state) {
+  wanted = state;
+  if (busy || state === current) return;
+  const { dataset } = document.body;
+  if (LEAVE[current]) {
+    if (ENTER[current] && ENTER[state]) dataset.keep = '';
+    play(LEAVE[current], () => { current = null; });
+  } else if (ENTER[state]) {
+    if (!('keep' in dataset)) setDocs(3);
+    play(ENTER[state], () => {
+      delete dataset.keep;
+      document.body.style.removeProperty('--scene');
+      current = state;
+      carryNext();
+    });
+  } else {
+    delete dataset.keep;
+    current = state;
+    show(state);
+  }
+}
+
+// 클라우드 작업 중: 문서를 하나 집어 나르고, 다 떨어지면 크레인을 부른다.
+let docs = 0;
+function setDocs(n) {
+  docs = n;
+  [...$('docs').children].forEach((doc, i) => {
+    doc.classList.toggle('gone', i >= n);
+    doc.classList.toggle('next', i === n - 1);
+  });
+}
+function carryNext() {
+  if (docs) {
+    setDocs(docs - 1);
+    if (document.body.dataset.state !== current) show(current);
+  } else {
+    setDocs(3);
+    show(current === 'both' ? 'refill-both' : 'refill');
+  }
+}
+$('runner').addEventListener('animationiteration', (e) => {
+  if (e.animationName.startsWith('carry') && ENTER[document.body.dataset.state]) carryNext();
+});
+// 크레인이 문서를 놓고 올라가면 다시 나른다.
+$('docs').addEventListener('animationend', (e) => {
+  if (e.animationName === 'pick' && document.body.dataset.state.startsWith('refill')) carryNext();
+});
 
 function render(data) {
   translate(data.language);

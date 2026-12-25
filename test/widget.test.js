@@ -106,6 +106,33 @@ test('여러 세션이면 먼저 시작한 세션의 이름과 나머지 수를 
   assert.equal(store.snapshot(now + 3).others, 0);
 });
 
+test('사용량 mod의 조회는 쉬는 세션을 작업 중으로 바꾸지 않는다', () => {
+  hook('Stop', {}, now);
+  hook('PostToolUse', { tool_name: 'mcp__ccd_session_mgmt__get_usage' }, now + 1);
+  assert.equal(store.snapshot(now + 1).state, 'done');
+  hook('PostToolUse', { tool_name: 'Bash' }, now + 2);
+  assert.equal(store.snapshot(now + 2).state, 'working');
+  hook('SessionEnd');
+});
+
+test('클라우드 세션은 이 컴퓨터에서 일하는 세션이 없을 때 따로, 있으면 함께 보여준다', () => {
+  const view = (at) => { const { state, project, others } = store.snapshot(at); return [state, project, others]; };
+  store.recordCloud({ cloud: [{ id: 'x', name: 'Cloud A' }, { id: 'y', name: 'Cloud B' }] }, now);
+  assert.deepEqual(view(now), ['cloud', 'Cloud A', 1]);
+  hook('UserPromptSubmit', { cwd: '/x/local' }, now + 1);
+  assert.deepEqual(view(now + 1), ['both', 'local', 2]);
+  // 목록 조회는 쉬는 세션을 깨우지 않는다.
+  hook('Stop', {}, now + 2);
+  hook('PostToolUse', { tool_name: 'ListAgents' }, now + 3);
+  assert.deepEqual(view(now + 3), ['done', 'Cloud A', 1]);
+  assert.deepEqual(view(now + 11 * 1000), ['cloud', 'Cloud A', 1]);
+  // 앱이 꺼져 소식이 끊기면 사라진다.
+  assert.equal(store.snapshot(now + 4 * 60 * 1000).state, 'idle');
+  store.recordCloud({ cloud: [] }, now + 4);
+  assert.equal(store.snapshot(now + 4).state, 'done');
+  hook('SessionEnd');
+});
+
 test('하위 폴더와 워크트리에서도 리포지토리 이름을 쓴다', () => {
   const name = (cwd, extra) => {
     hook('SessionStart', { cwd, ...extra });
