@@ -42,6 +42,29 @@ test('훅 이벤트가 작업 상태로 바뀐다', () => {
   assert.equal(store.snapshot(now).project, '');
 });
 
+test('답변이 질문이나 선택 버튼으로 끝나면 확인 필요로 남는다', () => {
+  const stop = (last_assistant_message, extra) => {
+    hook('Stop', { last_assistant_message, ...extra });
+    return store.snapshot(now + 11000).state;
+  };
+  assert.equal(stop('다 했습니다.\n\n**올릴까요?**'), 'waiting');
+  hook('PostToolUse', { agent_id: 'bg' });
+  assert.equal(store.snapshot(now).state, 'waiting');
+  hook('UserPromptSubmit');
+  assert.equal(store.snapshot(now).state, 'working');
+  assert.equal(stop('왜 그럴까요? 원인은 이것입니다.'), 'idle');
+
+  const wrapUp = (tool_input) => hook('PostToolUse', { tool_name: 'mcp__ccd_turn__wrap_up', tool_input });
+  hook('UserPromptSubmit');
+  wrapUp({ recap: '끝', ask: '올릴까요?' });
+  assert.equal(store.snapshot(now).state, 'working');
+  assert.equal(stop('끝났습니다.', { background_tasks: [{ id: 'x' }] }), 'waiting');
+  hook('UserPromptSubmit');
+  wrapUp({ recap: '끝' });
+  assert.equal(stop('끝났습니다.'), 'idle');
+  hook('SessionEnd');
+});
+
 test('여러 세션이면 먼저 시작한 세션의 이름과 나머지 수를 보여준다', () => {
   hook('SessionStart', { cwd: '/x/first' });
   hook('UserPromptSubmit', { session_id: 'b', cwd: '/x/second' }, now + 1);
