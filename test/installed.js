@@ -169,11 +169,11 @@ async function main() {
       owner = Number(out);
     };
     let owner;
-    const pid = app.process().pid;
+    const pid = await app.evaluate(() => process.pid); // Windows의 app.process()는 앱을 켠 cmd.exe다.
     const received = async () => (win ? owner === pid : !(await app.evaluate(() => global.passing)));
     const at = async (dx, dy) => { const b = await bounds(); await moveCursor(b.x + dx, b.y + dy); await wait(200); return received(); };
     const toggleThrough = (on) => app.evaluate(({ ipcMain }, value) => { ipcMain.emit('change', {}, 'clickThrough', value); }, on);
-    assert.equal(await at(170, 100), true);
+    assert.equal(await at(170, 100), true, `앱 ${pid}, 클릭을 받는 창 ${owner}`);
     await toggleThrough(true);
     assert.equal(await at(170, 100), false);
     step('다른 프로그램 우선 → 위젯의 클릭을 뒤로 넘김');
