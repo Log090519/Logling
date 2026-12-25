@@ -150,6 +150,56 @@ async function main() {
     await page.mouse.click(170, 60);
     await until('위젯은 그대로 동작', async () => (await text('percent')).includes('76%'));
 
+    // Windows에서는 진짜 마우스를 옮겨, 그 자리의 클릭을 어느 창이 받는지 묻는다. 다른 곳에서는 커서 위치를 흉내 낸다.
+    const bounds = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+    if (!win) await app.evaluate(({ BrowserWindow, screen }) => {
+      const w = BrowserWindow.getAllWindows()[0];
+      screen.getCursorScreenPoint = () => global.cursor || { x: 0, y: 0 };
+      const ignore = w.setIgnoreMouseEvents;
+      w.setIgnoreMouseEvents = (on) => { global.passing = on; ignore.call(w, on); };
+    });
+    const moveCursor = async (x, y) => {
+      if (!win) return app.evaluate((_e, p) => { global.cursor = p; }, { x, y });
+      const code = 'using System; using System.Runtime.InteropServices; public struct P { public int X, Y; } public static class M {'
+        + ' [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);'
+        + ' [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(P p);'
+        + ' [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint id); }';
+      const out = run('powershell.exe', ['-NoProfile', '-Command', `Add-Type -TypeDefinition '${code}'; [void][M]::SetCursorPos(${x}, ${y}); Start-Sleep -Milliseconds 500;`
+        + ` $p = New-Object P; $p.X = ${x}; $p.Y = ${y}; $id = [uint32]0; [void][M]::GetWindowThreadProcessId([M]::WindowFromPoint($p), [ref]$id); $id`]);
+      owner = Number(out);
+    };
+    let owner;
+    const pid = await app.evaluate(() => process.pid); // Windows의 app.process()는 앱을 켠 cmd.exe다.
+    const received = async () => (win ? owner === pid : !(await app.evaluate(() => global.passing)));
+    const at = async (dx, dy) => { const b = await bounds(); await moveCursor(b.x + dx, b.y + dy); await wait(200); return received(); };
+    const toggleThrough = (on) => app.evaluate(({ ipcMain }, value) => { ipcMain.emit('change', {}, 'clickThrough', value); }, on);
+    assert.equal(await at(170, 100), true, `앱 ${pid}, 클릭을 받는 창 ${owner}`);
+    await toggleThrough(true);
+    assert.equal(await at(170, 100), false);
+    step('다른 프로그램 우선 → 위젯의 클릭을 뒤로 넘김');
+    assert.equal(await at(170, 14), true);
+    step('다른 프로그램 우선 → 위쪽 줄은 위젯이 받음');
+    const from = await bounds();
+    await page.mouse.move(170, 14);
+    await page.mouse.down();
+    await wait(300);
+    await moveCursor(from.x + 170 - 60, from.y + 14 - 40);
+    await until('위쪽 줄 드래그 → 창 이동', async () => { const b = await bounds(); return b.x === from.x - 60 && b.y === from.y - 40; });
+    await page.mouse.up();
+    await until('옮긴 위치 저장', () => store('widget.json').x === from.x - 60);
+    await toggleThrough(false);
+    assert.equal(await at(170, 100), true);
+    step('다른 프로그램 우선 끄기');
+    // 아래쪽을 잡고 끌면 움직이지 않는다.
+    const still = await bounds();
+    await page.mouse.move(170, 100);
+    await page.mouse.down();
+    await moveCursor(still.x + 120, still.y + 60);
+    await wait(300);
+    assert.deepEqual(await bounds(), still);
+    await page.mouse.up();
+    step('아래쪽 드래그 → 움직이지 않음');
+
     // 가상 화면(xvfb)에는 창 관리자가 없어 최소화할 수 없다.
     if (process.platform !== 'linux') {
       const minimized = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMinimized());

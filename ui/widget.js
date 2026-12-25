@@ -136,26 +136,13 @@ function setSkin(svg) {
 
 for (const name of ['settings', 'minimize', 'close']) $(`do-${name}`).onclick = () => widget.send(name);
 
-let press;
-addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || e.target.closest('button')) return;
-  press = { x: e.screenX, y: e.screenY, moved: false };
-  document.body.setPointerCapture(e.pointerId);
+$('top').onpointerdown = (e) => {
+  if (e.button !== 0) return;
+  $('top').setPointerCapture(e.pointerId);
   widget.send('drag-start');
-});
-addEventListener('pointermove', (e) => {
-  if (press && Math.hypot(e.screenX - press.x, e.screenY - press.y) > 4) press.moved = true;
-});
-addEventListener('pointerup', () => {
-  if (!press) return;
-  widget.send('drag-end');
-  if (!press.moved) widget.send('toggle');
-  press = null;
-});
-addEventListener('pointercancel', () => {
-  press = null;
-  widget.send('drag-end');
-});
+};
+$('top').onlostpointercapture = () => widget.send('drag-end');
+addEventListener('click', (e) => e.target.closest('button, #top') || widget.send('toggle'));
 addEventListener('contextmenu', () => widget.send('menu'));
 
 widget.onSkin(setSkin);
