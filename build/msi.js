@@ -95,7 +95,7 @@ const OWN = {
   FinishDescription: ['Click Finish to exit.', '[마침]을 누르면 끝납니다.'],
   Connect: ['Connect to &Claude Code now', '지금 Claude Code에 연결(&C)'],
   ConnectNote: ['Shows your usage and activity in the widget. Adds hooks, a status line and a mod to the Claude Code settings; your current settings are backed up.', '위젯에 사용량과 작업 상태를 표시합니다. Claude Code 설정에 훅, 상태줄, mod를 추가하며 기존 설정은 백업합니다.'],
-  Gpu: ['Use &hardware acceleration (turn off if the widget looks broken)', '하드웨어 가속 사용 - 위젯이 깨져 보이면 끄세요(&H)'],
+  Gpu: ['Use &hardware acceleration', '하드웨어 가속 사용(&H)'],
   Run: ['&Run Logling', 'Logling 실행(&R)'],
 };
 const TITLES = ['Browse', 'Cancel', 'DiskCost', 'FilesInUse', 'InstallDir', 'InstallScope', 'InvalidDir', 'MaintenanceType', 'MaintenanceWelcome',
@@ -164,26 +164,26 @@ function dialogs() {
       </Dialog>
 
       <Dialog Id="FinishDlg" Width="370" Height="270" Title="[T_Title]">
-        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
+        <Control Id="Finish" Type="PushButton" X="304" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
           <Publish Event="DoAction" Value="runAfterFinish" Order="1">LOGLINGRUN = "1" AND NOT Installed</Publish>
           <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
         </Control>
         <Control Id="Run" Type="CheckBox" X="25" Y="70" Width="320" Height="17" Hidden="yes" Property="LOGLINGRUN" CheckBoxValue="1" Text="[T_Run]">
           <Condition Action="show">NOT Installed</Condition>
         </Control>
-        <Control Id="Connect" Type="CheckBox" X="25" Y="100" Width="320" Height="17" Hidden="yes" Property="LOGLINGCONNECT" CheckBoxValue="1" Text="[T_Connect]">
+        <Control Id="Gpu" Type="CheckBox" X="25" Y="94" Width="320" Height="17" Hidden="yes" Property="LOGLINGGPU" CheckBoxValue="1" Text="[T_Gpu]">
           <Condition Action="show">NOT Installed</Condition>
           <Condition Action="enable">LOGLINGRUN = "1"</Condition>
           <Condition Action="disable">NOT (LOGLINGRUN = "1")</Condition>
         </Control>
-        <Control Id="Gpu" Type="CheckBox" X="25" Y="172" Width="320" Height="17" Hidden="yes" Property="LOGLINGGPU" CheckBoxValue="1" Text="[T_Gpu]">
+        <Control Id="Connect" Type="CheckBox" X="25" Y="118" Width="320" Height="17" Hidden="yes" Property="LOGLINGCONNECT" CheckBoxValue="1" Text="[T_Connect]">
           <Condition Action="show">NOT Installed</Condition>
           <Condition Action="enable">LOGLINGRUN = "1"</Condition>
           <Condition Action="disable">NOT (LOGLINGRUN = "1")</Condition>
         </Control>
         ${banner}
         <Control Id="Title" Type="Text" X="15" Y="15" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="{\\WixUI_Font_Title}[T_FinishTitle]"/>
-        <Control Id="ConnectNote" Type="Text" X="38" Y="120" Width="305" Height="45" Hidden="yes" NoPrefix="yes" Text="[T_ConnectNote]">
+        <Control Id="ConnectNote" Type="Text" X="38" Y="138" Width="305" Height="45" Hidden="yes" NoPrefix="yes" Text="[T_ConnectNote]">
           <Condition Action="show">NOT Installed</Condition>
         </Control>
         <Control Id="Description" Type="Text" X="25" Y="205" Width="320" Height="15" NoPrefix="yes" Text="[T_FinishDescription]"/>
