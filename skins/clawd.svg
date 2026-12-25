@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 44 64 44" data-name="Clawd">
+  <!-- Clawd는 Anthropic의 캐릭터이며 허락받은 것이 아니다. MIT 라이선스 대상이 아니다(LICENSE-ASSETS.md).
+       권리자가 요청하면 이 파일만 지우면 된다. 지워도 앱은 동작한다.
+       규격: 정수리 y=52, 발바닥 y=84, 몸통 x=-20..20. 움직이는 부분은 .leg.a, .leg.b, .arms, .eyes, .dizzy로 표시한다. -->
+  <g class="body">
+    <g fill="#d77757" shape-rendering="crispEdges">
+      <path class="leg a" d="M-16 74h4v10h-4zM4 74h4v10h-4z"/>
+      <path class="leg b" d="M-8 74h4v10h-4zM12 74h4v10h-4z"/>
+      <path d="M-20 52h40v24h-40z"/>
+      <path class="arms" d="M-26 62h6v8h-6zM20 62h6v8h-6z"/>
+    </g>
+    <path class="eyes" d="M-8 58h4v8h-4zM12 58h4v8h-4z" fill="#161616" shape-rendering="crispEdges"/>
+    <path class="dizzy" d="M-9 58l6 7m0-7l-6 7M11 58l6 7m0-7l-6 7" stroke="#161616" stroke-width="2.500"/>
+  </g>
+  <!-- 한도 초과 때 굳은 모습 -->
+  <g class="stone">
+    <g fill="#8d9198" shape-rendering="crispEdges">
+      <path d="M-16 74h4v10h-4zM-8 74h4v10h-4zM4 74h4v10h-4zM12 74h4v10h-4zM-26 62h6v8h-6zM20 62h6v8h-6z" fill="#74787f"/>
+      <path d="M-20 52h40v24h-40z"/>
+      <path d="M-20 52h40v3h-40z" fill="#a6aab0"/>
+      <path d="M-20 72h40v4h-40zM-14 68h3v2h-3zM15 68h3v2h-3zM0 57h3v2h-3z" fill="#787c83"/>
+      <path d="M-8 58h4v8h-4zM12 58h4v8h-4z" fill="#43464b"/>
+    </g>
+  </g>
+</svg>

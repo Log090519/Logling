@@ -73,6 +73,6 @@ Claude가 권한을 묻거나, 답변을 질문이나 선택 버튼으로 끝내
 
 ## 라이선스
 
-코드와 직접 그린 그림은 [MIT](LICENSE)입니다. 글꼴과 이름은 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)를 보세요.
+코드와 직접 그린 그림은 [MIT](LICENSE)입니다. 선택 캐릭터 Clawd는 Anthropic의 캐릭터로 MIT 대상이 아니며, 권리자가 요청하면 제거합니다. 글꼴과 이름은 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)를 보세요.
 
 비공식·비상업 팬 프로젝트이며, Anthropic과 관련이 없습니다.
