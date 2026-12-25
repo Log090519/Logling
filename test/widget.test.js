@@ -65,6 +65,28 @@ test('답변이 질문이나 선택 버튼으로 끝나면 확인 필요로 남�
   hook('SessionEnd');
 });
 
+test('자동 모드에서 명령이 막힌 채로 끝나면 확인 필요로 남는다', () => {
+  const stop = () => {
+    hook('Stop', { last_assistant_message: '끝났습니다.' });
+    return store.snapshot(now + 11000).state;
+  };
+  hook('UserPromptSubmit');
+  hook('PermissionDenied', { tool_name: 'Bash' });
+  assert.equal(store.snapshot(now).state, 'working');
+  assert.equal(stop(), 'waiting');
+  hook('UserPromptSubmit');
+  assert.equal(stop(), 'idle');
+
+  // 다른 방법으로 해냈거나 하위 에이전트가 막힌 경우
+  hook('PermissionDenied', { tool_name: 'Bash' });
+  hook('PostToolUse', { tool_name: 'Bash' });
+  assert.equal(stop(), 'idle');
+  hook('UserPromptSubmit');
+  hook('PermissionDenied', { tool_name: 'Bash', agent_id: 'a' });
+  assert.equal(stop(), 'idle');
+  hook('SessionEnd');
+});
+
 test('여러 세션이면 먼저 시작한 세션의 이름과 나머지 수를 보여준다', () => {
   hook('SessionStart', { cwd: '/x/first' });
   hook('UserPromptSubmit', { session_id: 'b', cwd: '/x/second' }, now + 1);
@@ -182,6 +204,16 @@ test('설치는 기존 설정을 보존하고, 해제하면 원래대로 돌아�
   assert.equal(needsUpgrade(), true);
   run('setup.js', 'install');
   assert.deepEqual(JSON.parse(fs.readFileSync(p)), s);
+  // PermissionDenied 훅이 없던 버전. 직접 끈 mod는 그대로 꺼 둔다.
+  const off = structuredClone(s);
+  off.enabledPlugins['logling-usage@logling'] = false;
+  const before = structuredClone(off);
+  delete before.hooks.PermissionDenied;
+  fs.writeFileSync(p, JSON.stringify(before));
+  assert.equal(needsUpgrade(), true);
+  run('setup.js', 'install');
+  assert.deepEqual(JSON.parse(fs.readFileSync(p)), off);
+  assert.equal(needsUpgrade(), false);
   run('setup.js', 'uninstall');
   assert.deepEqual(JSON.parse(fs.readFileSync(p)), original);
 });
