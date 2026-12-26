@@ -29,11 +29,15 @@ async function poll($) {
 
 // 클라우드 세션은 이 컴퓨터에 훅을 보내지 않으므로, 앱이 아는 세션 목록에서 일하는 중인 것을 찾는다.
 const CLOUD_POLL_MS = 60_000;
+// 세션이 켜지고 10초쯤 지나야 앱이 클라우드에 연결되고, 그전에는 목록에 클라우드 세션이 없다. 보일 때까지 처음 1분은 자주 묻는다.
+const CLOUD_FIRST_MS = 5000;
+let connected = false;
 let hadCloud = false;
 async function pollCloud($) {
   const { result } = await $.tool.call({ tool: 'ListAgents' });
-  const cloud = result.sections.flatMap((s) => s.rows || [])
-    .filter((r) => r.type === 'cloud' && r.status === 'running')
+  const rows = result.sections.flatMap((s) => s.rows || []).filter((r) => r.type === 'cloud');
+  connected ||= rows.length > 0;
+  const cloud = rows.filter((r) => r.status === 'running')
     .map((r) => ({ id: r.ref, name: r.name }));
   // 클라우드를 쓰지 않으면 리포터를 부르지 않는다.
   if (cloud.length || hadCloud) await send($, { cloud });
@@ -48,6 +52,11 @@ export const register = (on) => {
     // 지원하지 않는 환경(터미널 등)에서는 조용히 실패한다.
     $.clock.every(POLL_MS, () => poll($).catch(() => {}));
     pollCloud($).catch(() => {});
+    let tries = CLOUD_POLL_MS / CLOUD_FIRST_MS - 1;
+    const first = $.clock.every(CLOUD_FIRST_MS, () => {
+      if (connected || tries-- <= 0) first.cancel();
+      else pollCloud($).catch(() => {});
+    });
     $.clock.every(CLOUD_POLL_MS, () => pollCloud($).catch(() => {}));
     return started;
   });

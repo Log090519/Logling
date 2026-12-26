@@ -280,6 +280,27 @@ test('모든 스킨에 움직이는 부분이 빠짐없이 있다', () => {
   }
 });
 
+test('상태 글자가 장면 그림의 스타일을 물려받지 않는다', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../ui/index.html'), 'utf8');
+  const used = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')));
+  assert.deepEqual(Object.keys(require('../ui/strings').ko.state).filter((s) => used.has(s)), []);
+});
+
+test('msi 업데이트에 지금 설정과 설치 위치를 넘긴다', () => {
+  const { msiArgs } = require('../lib/update');
+  const old = process.env.LOCALAPPDATA;
+  process.env.LOCALAPPDATA = path.join(root, 'local');
+  try {
+    const mine = msiArgs('a b.msi', path.join(root, 'local/Programs/Logling/Logling.exe'), { language: 'ko', gpu: false, connected: true });
+    assert.deepEqual(mine, ['/i', '"a b.msi"', 'LOGLINGUPDATE="1"', 'LOGLINGLANG="ko"', 'LOGLINGGPU=""', 'LOGLINGCONNECT="1"', 'LOGLINGLINKED="1"']);
+    const dir = path.join(root, 'Program Files', 'Logling');
+    const all = msiArgs('a.msi', path.join(dir, 'Logling.exe'), { language: 'en', gpu: true, connected: false });
+    assert.deepEqual(all.slice(4), ['LOGLINGGPU="1"', 'LOGLINGCONNECT=""', 'LOGLINGLINKED=""', 'ALLUSERS="1"', `APPLICATIONFOLDER="${dir}"`]);
+  } finally {
+    if (old === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = old;
+  }
+});
+
 test('업데이트: 새 버전만 알리고, 원본과 다른 파일은 버린다', async () => {
   const update = require('../lib/update');
   assert.ok(update.isNewer('v0.10.0', '0.9.9'));

@@ -48,7 +48,7 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 @property --walk { syntax: "<number>"; inherits: true; initial-value: 1; }
 
 #runner { transform: translate(112px, 0); }
-#bubble, #zzz, #cargo, #thrown, #thrown-far, #thrown-near, #side, #second, .dizzy, #stone, #claw, #claw-side, #docs, .under, .cloud { visibility: hidden; }
+#bubble, #zzz, #cargo, #thrown, #thrown-far, #thrown-near, #side, #second, .dizzy, #stone, #claw, #claw-side, #docs, .under, .big-cloud { visibility: hidden; }
 #zzz { fill: #fff; font-size: 13px; }
 .eyes { transform-box: fill-box; transform-origin: 50% 70%; }
 #cargo { transform-origin: 0 52px; }
@@ -150,20 +150,20 @@ button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; 
 .small .puff { stroke-width: 2.1; }
 .finger { transform-origin: 0 -10px; }
 .finger.r { --side: -1; }
-:is([data-state=swap], [data-state=cloud], [data-state=refill], [data-state=unswap]) :is(#docs, .cloud) { visibility: visible; }
+:is([data-state=swap], [data-state=cloud], [data-state=refill], [data-state=unswap]) :is(#docs, .big-cloud) { visibility: visible; }
 :is([data-state=join], [data-state=both], [data-state=refill-both], [data-state=part]) :is(#docs, #side, .doc:not(.gone) .under) { visibility: visible; }
 :is([data-state=cloud], [data-state=both], [data-state^=refill]) #tray { visibility: hidden; }
 :is([data-state=cloud], [data-state=refill]) .target { visibility: hidden; }
-:is([data-state=cloud], [data-state=refill]) .cloud { animation: float 2.4s ease-in-out infinite alternate; }
+:is([data-state=cloud], [data-state=refill]) .big-cloud { animation: float 2.4s ease-in-out infinite alternate; }
 :is([data-state=swap], [data-state=unswap], [data-state=join], [data-state=part], [data-state^=refill]) #claw { visibility: visible; }
 
 [data-state=swap] #runner { animation: run-up var(--run) linear both, swap-run 5.8s linear var(--run) forwards; }
 [data-state=swap] #flip { animation: swap-turn 5.8s step-end var(--run) both; }
 [data-state=swap] #body { animation: lean 5.8s ease-in-out var(--run) both; }
 [data-state=swap] .target { animation: push-out 5.8s linear var(--run) both; }
-[data-state=swap] .cloud { animation: pull-in 5.8s linear var(--run) both; }
+[data-state=swap] .big-cloud { animation: pull-in 5.8s linear var(--run) both; }
 [data-state=unswap] #runner { transform: translate(var(--target), 0); }
-[data-state=unswap] .cloud { animation: float-away 2s ease-in both; }
+[data-state=unswap] .big-cloud { animation: float-away 2s ease-in both; }
 [data-state=unswap] .target { animation: slide-back 2s both; }
 
 :is([data-state=join], [data-state=part]) #runner { animation: run-up var(--run) linear both, stand 1s var(--run) forwards; }
