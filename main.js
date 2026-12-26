@@ -9,7 +9,7 @@ const { t, language, setLanguage } = require('./lib/i18n');
 
 const WIDTH = 340;
 const HEIGHT = 188;
-const TOP = 28; // 창을 옮기는 위쪽 줄의 높이. widget.css의 #top과 맞춘다.
+const TOP = 29; // 창을 옮기는 위쪽 줄의 높이. widget.css의 #top과 맞춘다.
 const prefsPath = store.file('widget.json');
 const prefs = { scale: 1, onTop: true, window: 'fiveHour', skin: 'log', ...store.read(prefsPath) };
 

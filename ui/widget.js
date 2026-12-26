@@ -7,6 +7,7 @@ function duration(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const parts = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].map((n, i) => [n, T.units[i]]);
   while (parts.length > 1 && !parts[0][0]) parts.shift();
+  if (parts.length === 4) parts.pop(); // 하루 이상 남았으면 초는 줄여, 두 한도와 한 줄에 들어가게 한다.
   return parts.map(([n, unit]) => n + unit).join(' ');
 }
 
@@ -114,17 +115,25 @@ function render(data) {
   text('others', data.others ? T.others(data.others) : '');
   text('status', T.state[data.state]);
   $('status').className = data.state;
-  text('window', T[data.window]);
 
-  const usage = data[data.window];
-  const used = usage ? Math.min(100, Math.max(0, usage.used)) : 0;
-  text('percent', usage ? `${Math.round(used)}%` : '--%');
+  // 바의 칸은 5시간, 그 뒤에 깔린 띠는 주간 한도다.
+  const [used, week] = [data.fiveHour, data.sevenDay].map((w) => (w ? Math.min(100, Math.max(0, w.used)) : 0));
+  text('percent', data.fiveHour ? `${Math.round(used)}%` : '--%');
+  text('percent-week', data.sevenDay ? `${Math.round(week)}%` : '--%');
+  $('bar').style.setProperty('--week', `${week}%`);
   const filled = Math.floor(used / (100 / CELLS));
   [...$('bar').children].forEach((cell, i) => cell.classList.toggle('on', i < filled));
-  $('bar').className = used >= 90 ? 'full' : used >= 70 ? 'warn' : '';
+  // Claude의 사용량 화면처럼 75%부터 노란색, 90%부터 빨간색으로 알린다.
+  const level = (n) => (n >= 90 ? 'full' : n >= 75 ? 'warn' : '');
+  $('bar').className = $('five-hour').className = level(used);
+  $('weekly').className = level(week);
   $('bar').setAttribute('aria-valuenow', Math.round(used));
+  $('bar').setAttribute('aria-valuetext', `${T.fiveHour} ${$('percent').textContent}, ${T.sevenDay} ${$('percent-week').textContent}`);
+  // 초기화 시각은 클릭해서 고른 한도의 것이다.
+  const usage = data[data.window];
+  $('time').className = data.window;
   text('time', !usage ? T.waitingUsage
-    : usage.resetsAt ? T.resetIn(duration(usage.resetsAt - Date.now())) : T.wasReset);
+    : usage.resetsAt ? (data.window === 'sevenDay' ? T.weeklyResetIn : T.resetIn)(duration(usage.resetsAt - Date.now())) : T.wasReset);
 }
 
 function setSkin(svg) {
