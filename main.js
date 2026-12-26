@@ -272,7 +272,7 @@ async function runUpdate() {
       if (percent !== shown) showUpdate(['downloading', shown = percent]);
     });
     showUpdate(['installing']);
-    await updater.install(file);
+    await updater.install(file, process.execPath, { language: language(), gpu: prefs.gpu !== false, connected: claude.isConnected() });
     app.quit();
   } catch (e) {
     showUpdate(['updateFailed', e.message], 'retry');

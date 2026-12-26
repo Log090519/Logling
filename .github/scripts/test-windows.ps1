@@ -72,6 +72,20 @@ function Test-App($name) {
   if ($env:CI) { Remove-Item -Recurse -Force -ErrorAction Ignore "$HOME\.claude-usage-widget", $settings }
 }
 
+# 같은 msi는 설치된 제품으로 알아보므로, 제품 코드를 바꿔 새 버전처럼 만든다. 새 제품 코드를 돌려준다.
+function New-Msi($from, $to) {
+  Copy-Item $from $to
+  $code = "{$([guid]::NewGuid().ToString().ToUpper())}"
+  $db = (New-Object -ComObject WindowsInstaller.Installer).OpenDatabase($to, 1)
+  $view = $db.OpenView("UPDATE ``Property`` SET ``Value`` = '$code' WHERE ``Property`` = 'ProductCode'")
+  $null = $view.Execute(); $null = $view.Close()
+  $info = $db.SummaryInformation(1)
+  $info.GetType().InvokeMember('Property', 'SetProperty', $null, $info, @(9, "{$([guid]::NewGuid().ToString().ToUpper())}")) | Out-Null
+  $null = $info.Persist(); $null = $db.Commit()
+  foreach ($o in $view, $info, $db) { [Runtime.InteropServices.Marshal]::ReleaseComObject($o) | Out-Null }
+  return $code
+}
+
 $failed = @()
 Write-Host '== exe'
 Start-Process (Get-Item dist/*.exe).FullName
@@ -136,13 +150,33 @@ if (-not (Installed)) {
 Until 'msi: 설치' 5 { Installed }
 Write-Host "  위치: $((Installed).FullName)"
 Test-App 'msi'
-if ((Test-Update 'msi' $msi)) {
-  Until 'msi: 업데이트 마법사가 열림' 30 { Get-Process msiexec -ErrorAction Ignore | Where-Object MainWindowTitle }
-  Shot 'msi-updated'
+$new = "$PWD\dist\new\$(Split-Path $msi -Leaf)"
+New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null
+$code = New-Msi $msi $new
+$state = { (New-Object -ComObject WindowsInstaller.Installer).ProductState($code) }
+$dir = (Installed).DirectoryName
+if ((Test-Update 'msi' $new)) {
+  # 아무것도 누르지 않아도 설치가 끝나고 마지막 화면에서 기다려야 한다.
+  for ($i = 0; $i -lt 60 -and (& $state) -ne 5; $i++) { if ($i -eq 3) { Shot 'msi-update-progress' }; Start-Sleep 1 }
+  Start-Sleep 5
+  Shot 'msi-update-finish'
+  $ui = Get-Process msiexec -ErrorAction Ignore | Where-Object MainWindowTitle | Select-Object -First 1
+  $ok = (& $state) -eq 5 -and $ui.MainWindowTitle -eq 'Logling 설치' -and (Installed).DirectoryName -eq $dir -and -not (Get-Process Logling -ErrorAction Ignore)
+  Write-Host "$(if ($ok) { '✓' } else { '✗' }) msi: 업데이트가 저절로 설치되고 마지막 화면만 뜸 (창: $($ui.MainWindowTitle), 상태: $(& $state))"
+  if ($ok) {
+    Press $ui 'msi-update-press' '{ENTER}'
+    Until 'msi: 마침을 누르면 업데이트한 앱이 켜짐' 30 { Get-Process Logling -ErrorAction Ignore }
+    Start-Sleep 5
+    Shot 'msi-updated'
+    $widget = Get-Content "$HOME\.claude-usage-widget\widget.json" -Raw
+    $ok = $widget -match '"language":\s*"ko"' -and $widget -match '"gpu":\s*true'
+    Write-Host "$(if ($ok) { '✓' } else { '✗' }) msi: 업데이트해도 언어와 하드웨어 가속이 그대로임"
+  }
+  if (-not $ok) { $failed += 'msi 업데이트' }
 }
 Get-Process msiexec -ErrorAction Ignore | Where-Object MainWindowTitle | Stop-Process -Force
 Stop-App
-Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait
+foreach ($p in $code, "`"$msi`"") { Start-Process msiexec -ArgumentList '/x', $p, '/qn' -Wait }
 Until 'msi: 제거' 60 { -not (Installed) }
 if (Test-Path $stuck) { $failed += '멈춤(stuck.txt)' }
 if ($failed) { throw "시험 실패: $failed" }

@@ -1,6 +1,7 @@
 'use strict';
 // msi 설치 마법사: 첫 화면에서 언어를 고르고, 마지막 화면에서 Claude Code에 연결할지 묻는다.
 // msi는 한 언어만 담을 수 있어, 화면 문구를 모두 속성([T_이름])으로 바꾸고 언어를 고를 때 채운다.
+// 앱이 업데이트할 때는 지금 설정을 넘기며 LOGLINGUPDATE=1로 부른다 (lib/update.js). 묻지 않고 바로 설치한 뒤 마지막 화면만 보여준다.
 const fs = require('fs');
 const path = require('path');
 
@@ -134,6 +135,9 @@ function dialogs() {
   let order = 0;
   const choose = ['en', 'ko'].flatMap((lang, i) => ALL.map(([id, text]) =>
     `<Publish Property="T_${id}" Value="${xml(literal(text[i]))}" Order="${++order}">LOGLINGLANG = "${lang}"</Publish>`));
+  // 업데이트는 언어 화면을 건너뛰므로 여기서 채운다. 영어는 기본값이라 한국어만 있으면 된다. 1001(언어 화면)과 1200 사이가 비어 있다.
+  const korean = ALL.map(([id, [, ko]], i) => ({ id, ko, at: 1010 + i }));
+  if (korean.at(-1).at >= 1200) throw new Error('문구가 많아 msi 순서 번호가 모자랍니다');
   const banner = `<Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.ProgressDlgBannerBitmap)"/>
         <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0"/>
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0"/>`;
@@ -143,7 +147,8 @@ function dialogs() {
     <Property Id="LOGLINGCONNECT" Value="1"/>
     <Property Id="LOGLINGGPU" Value="1"/>
     <Property Id="LOGLINGRUN" Value="1"/>
-    <SetProperty Id="LOGLINGLANG" Value="ko" Sequence="ui" Before="CostFinalize">UserLanguageID = 1042</SetProperty>
+    <SetProperty Id="LOGLINGLANG" Value="ko" Sequence="ui" Before="CostFinalize">UserLanguageID = 1042 AND NOT LOGLINGUPDATE</SetProperty>
+    ${korean.map(({ id, ko }) => `<CustomAction Id="Ko_${id}" Property="T_${id}" Value="${xml(literal(ko))}"/>`).join('\n    ')}
     <UI>
       <Dialog Id="LanguageDlg" Width="370" Height="270" Title="Logling">
         <Control Id="Language" Type="RadioButtonGroup" X="40" Y="80" Width="290" Height="50" Property="LOGLINGLANG">
@@ -177,20 +182,22 @@ function dialogs() {
           <Condition Action="disable">NOT (LOGLINGRUN = "1")</Condition>
         </Control>
         <Control Id="Connect" Type="CheckBox" X="25" Y="118" Width="320" Height="17" Hidden="yes" Property="LOGLINGCONNECT" CheckBoxValue="1" Text="[T_Connect]">
-          <Condition Action="show">NOT Installed</Condition>
+          <Condition Action="show">NOT Installed AND NOT LOGLINGLINKED</Condition>
           <Condition Action="enable">LOGLINGRUN = "1"</Condition>
           <Condition Action="disable">NOT (LOGLINGRUN = "1")</Condition>
         </Control>
         ${banner}
         <Control Id="Title" Type="Text" X="15" Y="15" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="{\\WixUI_Font_Title}[T_FinishTitle]"/>
         <Control Id="ConnectNote" Type="Text" X="38" Y="138" Width="305" Height="45" Hidden="yes" NoPrefix="yes" Text="[T_ConnectNote]">
-          <Condition Action="show">NOT Installed</Condition>
+          <Condition Action="show">NOT Installed AND NOT LOGLINGLINKED</Condition>
         </Control>
         <Control Id="Description" Type="Text" X="25" Y="205" Width="320" Height="15" NoPrefix="yes" Text="[T_FinishDescription]"/>
       </Dialog>
 
       <InstallUISequence>
-        <Show Dialog="LanguageDlg" After="CostFinalize">NOT Preselected</Show>
+        <Show Dialog="LanguageDlg" After="CostFinalize">NOT Preselected AND NOT LOGLINGUPDATE</Show>
+        ${korean.map(({ id, at }) => `<Custom Action="Ko_${id}" Sequence="${at}">LOGLINGUPDATE AND LOGLINGLANG = "ko"</Custom>`).join('\n        ')}
+        <Show Dialog="WelcomeDlg" Before="ProgressDlg">NOT Installed AND NOT LOGLINGUPDATE</Show>
         <Show Dialog="FinishDlg" OnExit="success"/>
         <Show Dialog="ExitDialog" Before="ExecuteAction">0</Show>
       </InstallUISequence>
