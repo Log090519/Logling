@@ -84,14 +84,15 @@ async function main() {
     if (!win) assert.match(run('/bin/sh', ['-c', line], usage(42)), /42%/);
     else if (!line.startsWith('& ')) assert.match(run(bash, ['-c', line], usage(42)), /42%/);
     if (win) assert.match(run('powershell.exe', ['-NoProfile', '-Command', `& ${line.replace(/^& /, '')}`], usage(42)), /42%/);
-    await until('상태줄 → 42%', async () => (await text('percent')).includes('42%'));
+    await until('상태줄 → 5시간 42%, 주간 76%', async () => (await text('percent')) === '42%' && (await text('percent-week')) === '76%');
     await wait(1500);
     await page.screenshot({ path: path.join(shots, 'working.png') });
     // 투명 창과 항상 위 표시는 화면 전체를 찍어야 보인다. 권한이 없으면 건너뛴다.
     if (process.platform === 'darwin') try { run('screencapture', ['-x', path.join(shots, 'desktop.png')]); } catch (e) { console.log('  화면 캡처 생략:', e.message); }
 
     await page.mouse.click(170, 60);
-    await until('클릭 → 주간 76%', async () => (await text('percent')).includes('76%'));
+    const reset = () => page.evaluate(() => document.getElementById('time').className);
+    await until('클릭 → 주간 초기화 시간', async () => (await reset()) === 'sevenDay');
 
     hook('PermissionRequest');
     await until('훅 → 확인 필요', async () => (await text('status')) === '확인 필요!');
@@ -128,7 +129,7 @@ async function main() {
     await panel.check('[name=scale][value="1"]', { force: true });
     await until('설정 → 원래 크기', async () => (await size()).join() === before.join());
     await panel.check('[name=window][value=fiveHour]', { force: true });
-    await until('설정 → 5시간 사용량', async () => (await text('percent')).includes('42%'));
+    await until('설정 → 5시간 초기화 시간', async () => (await reset()) === 'fiveHour');
     await panel.uncheck('[name=onTop]');
     await until('설정 → 항상 위에 표시 끄기', () => store('widget.json').onTop === false);
     await panel.check('[name=onTop]');
@@ -148,7 +149,7 @@ async function main() {
     await hidden;
     step('Esc → 설정 창만 닫힘');
     await page.mouse.click(170, 60);
-    await until('위젯은 그대로 동작', async () => (await text('percent')).includes('76%'));
+    await until('위젯은 그대로 동작', async () => (await reset()) === 'sevenDay');
 
     // Windows에서는 진짜 마우스를 옮겨, 그 자리의 클릭을 어느 창이 받는지 묻는다. 다른 곳에서는 커서 위치를 흉내 낸다.
     const bounds = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());

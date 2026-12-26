@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 44 64 44" data-name="고양이" data-name-en="Cat">
+  <!-- 이 프로젝트에서 직접 그린 캐릭터. MIT 라이선스. 규격은 log.svg와 같다. 팔 대신 꼬리가 .arms로 움직인다. -->
+  <g class="body">
+    <g shape-rendering="crispEdges">
+      <path class="leg a" d="M-16 74h5v10h-5zM5 74h5v10h-5z" fill="#f4ede2"/>
+      <path class="leg b" d="M-7 74h5v10h-5zM12 74h5v10h-5z" fill="#f4ede2"/>
+      <path d="M-20 46h3v2h3v2h3v2h-9z" fill="#4a4038"/>
+      <path d="M20 46h-3v2h-3v2h-3v2h9z" fill="#e39a4c"/>
+      <path d="M-18 50h3v2h-3zM15 50h3v2h-3z" fill="#f2a9a0"/>
+      <path d="M-20 52h40v24h-40z" fill="#f4ede2"/>
+      <path d="M-20 52h11v3h-3v3h-3v2h-5z" fill="#4a4038"/>
+      <path d="M6 52h14v9h-3v-3h-4v-3h-7zM-20 69h6v2h3v5h-9z" fill="#e39a4c"/>
+      <path d="M2 66h3v2h-3z" fill="#e58f86"/>
+      <path d="M1 69h2v1h-2zM4 69h2v1h-2z" fill="#b9aa9a"/>
+    </g>
+    <g class="arms" shape-rendering="crispEdges">
+      <path d="M-30 59h3v12h7v3h-10z" fill="#e39a4c"/>
+    </g>
+    <path class="eyes" d="M-8 60h4v7h-4zM10 60h4v7h-4z" fill="#2a211c" shape-rendering="crispEdges"/>
+    <path class="dizzy" d="M-9 60l6 7m0-7l-6 7M9 60l6 7m0-7l-6 7" stroke="#2a211c" stroke-width="2.500"/>
+  </g>
+  <!-- 한도 초과 때 굳은 모습 -->
+  <g class="stone">
+    <g shape-rendering="crispEdges">
+      <path d="M-16 74h5v10h-5zM5 74h5v10h-5zM-7 74h5v10h-5zM12 74h5v10h-5z" fill="#adb1b8"/>
+      <path d="M-30 59h3v12h7v3h-10z" fill="#91959c"/>
+      <path d="M-20 46h3v2h3v2h3v2h-9z" fill="#696d74"/>
+      <path d="M20 46h-3v2h-3v2h-3v2h9z" fill="#91959c"/>
+      <path d="M-18 50h3v2h-3zM15 50h3v2h-3z" fill="#9a9ea5"/>
+      <path d="M-20 52h40v24h-40z" fill="#adb1b8"/>
+      <path d="M-20 52h11v3h-3v3h-3v2h-5z" fill="#696d74"/>
+      <path d="M6 52h14v9h-3v-3h-4v-3h-7zM-20 69h6v2h3v5h-9z" fill="#91959c"/>
+      <path d="M2 66h3v2h-3z" fill="#91959c"/>
+      <path d="M1 69h2v1h-2zM4 69h2v1h-2z" fill="#93979e"/>
+      <path d="M-8 60h4v7h-4zM10 60h4v7h-4z" fill="#43464b"/>
+    </g>
+  </g>
+</svg>

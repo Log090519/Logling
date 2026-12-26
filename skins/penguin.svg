@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 44 64 44" data-name="펭귄" data-name-en="Penguin">
+  <!-- 이 프로젝트에서 직접 그린 캐릭터. MIT 라이선스. 규격은 log.svg와 같다. -->
+  <g class="body">
+    <g shape-rendering="crispEdges">
+      <path class="leg a" d="M-14 78h10v6h-10z" fill="#f0a03c"/>
+      <path class="leg b" d="M5 78h10v6h-10z" fill="#f0a03c"/>
+      <path d="M-18 52h36v2h2v24h-40v-24h2z" fill="#41618f"/>
+      <path d="M-18 52h36v2h-36z" fill="#5a7cae"/>
+      <path d="M-10 57h9v2h4v-2h10v2h2v15h-2v2h-23v-2h-2v-15h2z" fill="#f3f6fa"/>
+      <path d="M0 65h6v2h-1v2h-4v-2h-1z" fill="#f0a03c"/>
+      <path d="M-11 68h4v2h-4zM11 68h3v2h-3z" fill="#f4b8b0"/>
+    </g>
+    <g class="arms" shape-rendering="crispEdges">
+      <path d="M-25 60h5v11h-3v-3h-2zM25 60h-5v11h3v-3h2z" fill="#41618f"/>
+    </g>
+    <path class="eyes" d="M-7 60h4v7h-4zM9 60h4v7h-4z" fill="#1c2230" shape-rendering="crispEdges"/>
+    <path class="dizzy" d="M-8 60l6 7m0-7l-6 7M8 60l6 7m0-7l-6 7" stroke="#1c2230" stroke-width="2.500"/>
+  </g>
+  <!-- 한도 초과 때 굳은 모습 -->
+  <g class="stone">
+    <g shape-rendering="crispEdges">
+      <path d="M-14 78h10v6h-10zM5 78h10v6h-10z" fill="#93979e"/>
+      <path d="M-25 60h5v11h-3v-3h-2zM25 60h-5v11h3v-3h2z" fill="#74787f"/>
+      <path d="M-18 52h36v2h2v24h-40v-24h2z" fill="#74787f"/>
+      <path d="M-18 52h36v2h-36z" fill="#7e8289"/>
+      <path d="M-10 57h9v2h4v-2h10v2h2v15h-2v2h-23v-2h-2v-15h2z" fill="#b0b4bb"/>
+      <path d="M0 65h6v2h-1v2h-4v-2h-1z" fill="#93979e"/>
+      <path d="M-11 68h4v2h-4zM11 68h3v2h-3z" fill="#9ea2a9"/>
+      <path d="M-7 60h4v7h-4zM9 60h4v7h-4z" fill="#43464b"/>
+    </g>
+  </g>
+</svg>
